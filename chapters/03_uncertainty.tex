@@ -37,16 +37,16 @@
 \begin{columns}[c]
   \begin{column}{0.56\textwidth}
     \small
-    \textbf{Shared setup.} The risk score is a Gaussian $\N(\mu_{\bm{x}}, \sigma^2_{\bm{x}})$; each sample gives one survival curve.
+    \textbf{Shared setup.} An MLP trained with the Cox partial likelihood. The risk score is a Gaussian $\N(\mu_{\bm{x}}, \sigma^2_{\bm{x}})$ (aleatoric); with the Breslow baseline, each sample gives one survival curve, and its median is the predicted time.
 
-    \vspace{0.9em}
-    \textbf{VI.} A distribution per weight \cite{blundell2015weight} -- twice the parameters.
+    \vspace{0.6em}
+    \textbf{VI.} A distribution per weight \cite{blundell2015weight} (epistemic) -- twice the parameters.
 
-    \vspace{0.9em}
-    \textbf{MC dropout.} Dropout stays on at prediction time \cite{gal_dropout_2016} -- same size as a normal network.
+    \vspace{0.6em}
+    \textbf{MC dropout.} Dropout stays on at prediction time \cite{gal_dropout_2016}: a new mask per forward pass approximates sampling weights -- same size as a normal network.
 
-    \vspace{0.9em}
-    \textbf{SNGP.} A Gaussian-process output layer \cite{liu2020simple} -- no sampling.
+    \vspace{0.6em}
+    \textbf{SNGP.} Spectral-normalized layers and a Gaussian-process output layer \cite{liu2020simple}: mean and variance in one pass -- no sampling.
   \end{column}
   \begin{column}{0.42\textwidth}
     \centering
@@ -62,12 +62,12 @@
 \end{frame}
 
 \begin{frame}{MC dropout matches VI at half the cost}
-\small Four datasets (METABRIC, SEER, SUPPORT, MIMIC-IV); D-calibrated if $p > 0.05$.
+\small Four datasets (METABRIC, SEER, SUPPORT, MIMIC-IV); calibrated if $p > 0.05$.
 
 \centering
-\includegraphics[width=0.82\linewidth]{plot_baysurv.pdf}
-\figsource{Data from Lillelund et al.~\cite{lillelund_efficient_2025}. MC dropout shown with $p = 0.5$.}
-\takeaway{MIMIC-IV: MC dropout 0.748 vs.\ VI 0.743 with half the parameters. SNGP: D-calibrated on 4/4.}
+\includegraphics[width=0.96\linewidth]{plot_baysurv.pdf}
+\figsource{Data from Lillelund et al.~\cite{lillelund_efficient_2025}. MC dropout shown with $p = 0.5$. C-calibration needs credible intervals, so only VI and MC dropout have one.}
+\takeaway{MIMIC-IV: MC dropout 0.748 vs.\ VI 0.743 with half the parameters. \\ SNGP: D-calibrated on 4/4.}
 \end{frame}
 
 \begin{frame}{Same median, different uncertainty}
@@ -96,7 +96,28 @@
     \figsource{Figures from Lillelund et al.~\cite{lillelund_efficient_2025}}
   \end{column}
 \end{columns}
-\vspace{0.3em}
-{\footnotesize\textbf{Also in RQ1:} conformal prediction for TMJ involvement in children with JIA \cite{christensen_explainable_2024} -- the 90\% coverage holds on average, but early-stage cases are covered only 74\% of the time.\par}
 \end{frame}
+
+\begin{frame}{TMJ in JIA: conformal coverage holds on average only}
+\begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \footnotesize
+    \textbf{Why:} in children with juvenile idiopathic arthritis (JIA), jaw (TMJ) involvement is often asymptomatic early; MRI or X-ray is needed to confirm it. Clinical exams are the cheapest check -- but an earlier study found a sensitivity of only 0.47.
+    \vspace{0.5em}
+
+    1,035 children, 6,154 clinical examinations. A random forest flags examinations with likely TMJ involvement.
+    \begin{itemize}\setlength{\itemsep}{0.3em}
+      \item \textbf{Early stage} (first 2 years): precision 0.86, sensitivity 0.70 (vs.\ 0.47).
+      \item \textbf{Conformal prediction} \cite{vovk2005} returns a set of classes that should contain the true class 90\% of the time -- no Bayesian model needed.
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \centering
+    \includegraphics[width=0.95\linewidth]{plot_tmj_coverage.pdf}
+    \figsource{Data from Christensen et al.~\cite{christensen_explainable_2024}}
+  \end{column}
+\end{columns}
+\takeaway{90\% coverage on average -- but early-stage cases \emph{with} TMJ involvement are covered only 74\% of the time.}
+\end{frame}
+
 

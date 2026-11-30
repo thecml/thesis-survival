@@ -26,6 +26,9 @@
 # Compiled slides (rebuild from main.tex)
 main.pdf
 
+# Overleaf upload bundles (rebuild with git archive)
+*.zip
+
 # Editor / TeXstudio / TeXworks leftovers
 *.bak
 *.backup

@@ -1,0 +1,14 @@
+# Source: thesis Table 6.4 (ball bearings, test bearings). ci = Harrell's C-index, ci_td = Antolini's C-index, t_train in seconds.
+dataset,model,t_train,ci,ci_td,ibs
+XJTU,CoxPH,0.094,0.648,0.642,0.271
+XJTU,RSF,0.988,0.702,0.769,0.423
+XJTU,CoxBoost,2.791,0.590,0.769,0.261
+XJTU,DeepSurv,9.148,0.687,0.679,0.245
+XJTU,DSM,22.456,0.660,0.628,0.214
+XJTU,Weibull AFT,0.483,0.664,0.675,0.216
+PRONOSTIA,CoxPH,0.016,0.626,0.625,0.340
+PRONOSTIA,RSF,0.265,0.715,0.701,0.383
+PRONOSTIA,CoxBoost,0.768,0.740,0.701,0.223
+PRONOSTIA,DeepSurv,2.392,0.745,0.705,0.197
+PRONOSTIA,DSM,9.737,0.739,0.748,0.294
+PRONOSTIA,Weibull AFT,0.489,0.764,0.691,0.236

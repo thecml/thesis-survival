@@ -32,28 +32,6 @@
 \end{itemize}
 \end{frame}
 
-\begin{frame}{The Ladder Hypothesis}\begin{columns}[T]
-  \begin{column}{0.50\textwidth}
-    \centering
-    \includegraphics[height=0.65\textheight]{icml/model_vs_evaluation_old.png}
-  \end{column}
-  \begin{column}{0.50\textwidth}
-    \small
-    \textbf{Hypothesis.} A model is trustworthy only when it is evaluated using metrics whose validity rests on the same, or weaker, statistical assumptions.
-
-    \vspace{0.6em}
-    \begin{itemize}
-      \item Models increasingly target weaker assumptions, including dependent censoring.
-      \item Standard metrics often still rely on random or independent censoring corrections.
-      \item This creates a systematic \emph{model--metric mismatch}.
-    \end{itemize}
-
-    \vspace{0.4em}
-    \textbf{Consequence:} a better model can look worse, or a biased metric can make an unsupported state-of-the-art claim look convincing.
-  \end{column}
-\end{columns}
-\end{frame}
-
 \begin{frame}{Bias appears when assumptions break}\centering
 \small Same model; only the censoring changes. Error vs.\ the oracle (true event times).
 \vspace{1.2em}
@@ -75,34 +53,64 @@
 \end{minipage}
 
 \vspace{1.2em}
-{\footnotesize \textbf{IPCW}: weights $1/\hat S_C(t)$ (Kaplan--Meier of the censoring times); assumes random censoring.\par}
+{\footnotesize \textbf{IPCW}: weights $1/\hat S_C(t)$ (Kaplan--Meier of the censoring times).\\ It assumes random censoring.\par}
 \vspace{1.2em}
 \takeaway{As censoring becomes dependent, both naive and IPCW-corrected metrics drift from the truth.}
 \end{frame}
 
-\begin{frame}{Practical recommendations and alternative views}\small
-\begin{columns}[T]
-  \begin{column}{0.52\textwidth}
-    \textbf{Recommendations}
-    \begin{enumerate}
-      \item \textbf{Stick to your goal.} Choose the primary metric from the scientific objective: ranking, time-to-event accuracy, calibration, or another target.
-      \item \textbf{Evaluate from multiple angles.} For general-purpose methods, report representative discrimination, error-based, and calibration metrics.
-      \item \textbf{Strive for consistency.} State the censoring assumption and choose metrics whose correction procedure supports it.
+\begin{frame}{Practical recommendations}\small
+\definecolor{lmodel}{HTML}{EB6834}
+\definecolor{lok}{HTML}{1BAF7A}
+\begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+    \begin{enumerate}\setlength{\itemsep}{0.8em}
+      \item \textbf{Stick to your goal.} Pick the primary metric from the objective: ranking, time-to-event accuracy, or calibration.
+      \item \textbf{Evaluate from multiple angles.} Report discrimination, error, and calibration metrics.
+      \item \textbf{Strive for consistency} (the \emph{Ladder Hypothesis}). A metric should rest on the same, or weaker, censoring assumptions as the model.
     \end{enumerate}
   \end{column}
-
-  \begin{column}{0.48\textwidth}
-    \textbf{Alternative views}
-    \begin{itemize}
-      \item The C-index is convenient, familiar, and application-agnostic.
-      \item Standard metrics preserve comparability with prior work.
-      \item If all models are evaluated on the same dataset, the bias may seem shared.
-    \end{itemize}
-
-    \vspace{0.4em}
-    \textbf{Response.} Convenience does not make a metric assumption-free. Shared biased evaluation can still produce misleading rankings, especially when models make different censoring assumptions.
+  \begin{column}{0.51\textwidth}
+    \centering
+    \begin{tikzpicture}[font=\scriptsize, >=stealth,
+        fam/.style={draw=structure.fg!45, fill=structure.fg!6, rounded corners=2pt,
+                    text width=2.15cm, minimum height=0.5cm, align=center, inner sep=2pt},
+        goal/.style={fam, draw=structure.fg, fill=structure.fg, text=white},
+        stitle/.style={font=\scriptsize\bfseries, text=structure.fg, anchor=west}]
+      % ---------------- 1 + 2: goal -> metric family
+      \node[stitle] at (0,5.55) {1--2.\ The goal picks the metric};
+      \foreach \q/\f/\m/\s [count=\k] in {%
+          Who is at higher risk?/Discrimination/C-index/fam,
+          When will it happen?/Error/MAE/goal,
+          How likely by time $t$?/Calibration/IBS{,} D-cal/fam} {
+        \pgfmathsetmacro{\yy}{5.05-0.62*(\k-1)}
+        \node[anchor=west, inner sep=0pt] (q\k) at (0,\yy) {\q};
+        \node[\s, anchor=west, text width=1.85cm] (f\k) at (3.25,\yy) {\textbf{\f}\\[-0.15em]{\tiny \m}};
+        \draw[->, black!55] (2.85,\yy) -- (f\k.west);
+      }
+      \node[anchor=north, font=\tiny, text=black!65, align=center] at (4.25,3.55)
+        {filled = primary (from the goal);\\[-0.15em]report all three};
+      % ---------------- 3: the ladder of censoring assumptions
+      \node[stitle] at (0,2.85) {3.\ Consistency: climb, never descend};
+      \draw[->, thick, black!45] (0.25,0.05) -- (0.25,2.35)
+        node[midway, sloped, above, font=\tiny, text=black!60] {weaker assumption};
+      \draw[line width=1.6pt, structure.fg!60] (0.75,0) -- (0.75,2.45);
+      \draw[line width=1.6pt, structure.fg!60] (1.65,0) -- (1.65,2.45);
+      \foreach \lab/\yy in {Random/0.35, Independent/1.2, Dependent/2.05} {
+        \draw[line width=1.6pt, structure.fg!60] (0.75,\yy) -- (1.65,\yy);
+        \node[anchor=west] at (1.75,\yy) {\lab};
+      }
+      % model on the independent rung; metrics above (ok) and below (not ok)
+      \fill[lmodel] (1.2,1.2) circle (0.1);
+      \node[anchor=west, text=lmodel, font=\scriptsize\bfseries] at (3.35,1.2) {model};
+      \node[anchor=west, text=lok] at (3.35,2.05) {\checkmark\ copula metric};
+      \node[anchor=west, text=red!70!black] at (3.35,0.35) {$\times$ IPCW (KM)};
+      \draw[->, lok, thick] (1.2,1.33) -- (1.2,1.92);
+      \draw[->, red!70!black, thick] (1.2,1.07) -- (1.2,0.48);
+    \end{tikzpicture}
   \end{column}
 \end{columns}
+\vspace{0.6em}
+\takeaway{Choose the metric for the question you ask -- and do not evaluate under stronger censoring assumptions than the model makes.}
 \end{frame}
 
 % ------------------------------------------------------------- Copula Brier
@@ -160,6 +168,46 @@
     \figsource{Figure from Lillelund et al.~\cite{lillelund_overcoming_2026}. Clayton copula on the CDFs (its original definition); our method applies it to $S_E$ and $S_C$.}
   \end{column}
 \end{columns}
+\end{frame}
+
+\begin{frame}{Learning the copula from data: the likelihood}
+\small
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+Each patient contributes the density of what we observed, times the chance that the other time had \emph{not happened yet} \cite{Foomani2023,lillelund_overcoming_2026}:
+\vspace{0.5em}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{@{}lll@{}}
+  \toprule
+  & \textbf{Independent} & \textbf{With a copula} \\
+  \midrule
+  Event at $t$     & $f_E(t)\, S_C(t)$ & $f_E(t)\, \Pr(C > t \mid E = t)$ \\
+  Censored at $t$  & $f_C(t)\, S_E(t)$ & $f_C(t)\, \Pr(E > t \mid C = t)$ \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.2em}
+The conditional terms are the copula's partial derivatives:
+\[
+\Pr(C > t \mid E = t)
+= \frac{\partial \mathcal{C}_\theta(u,v)}{\partial u}
+\bigg|\,
+\vcenter{\hbox{\(\scriptstyle
+\begin{gathered}
+u = S_E(t) \\
+v = S_C(t)
+\end{gathered}
+\)}}
+\]
+\vspace{-0.6em}
+\begin{itemize}
+  \item Independence: reduces to $S_C(t)$ -- the censoring model drops out.
+  \item Dependence: dropout carries information, e.g.\ $\Pr(E > t \mid C = t) < S_E(t)$.
+  \item Every term mixes $S_E(\cdot \mid \bm{x})$, $S_C(\cdot \mid \bm{x})$ and $\theta$ -- all fitted jointly.
+\end{itemize}
+\takeaway{The copula makes ``not happened yet'' conditional on what we observed.}
 \end{frame}
 
 \begin{frame}{Margin time of a censored patient}

@@ -1,77 +1,217 @@
 % ====================================================================
-%  RQ4 -- Applications beyond mortality (Chapter 6, ~5 min)
+%  RQ4 -- Applications beyond mortality (Chapter 6, ~8 min)
+%  Fall risk (journal): 3 slides. Ball bearings (conference): 2 slides.
 %  Layout convention: text/maths left, figure right.
 % ====================================================================
 
+\definecolor{evt}{HTML}{EB6834}   % observed event (same orange as the plots)
+\definecolor{cens}{HTML}{9A9A9A}  % censored
+
 \roadmapframe{4}{RQ4. How can survival prediction methods be applied to censored time-to-event outcomes beyond mortality, specifically time to fall in home care clients and time to degradation in ball bearings?}
 
-\begin{frame}{Fall risk: time to a personal alarm}
+% ------------------------------------------------------------ Fall risk 1/3
+\begin{frame}{Fall risk: who needs prevention first?}
+\venue{J.~Public Health 2026}
+\small
+\begin{itemize}\setlength{\itemsep}{0.15em}
+  \item Falls are common among older citizens \cite{Fransee015827}; strength training prevents them -- but Danish municipalities typically offer it only \emph{after} repeated falls.
+  \item Prior work is \textbf{invasive} (cameras, wearables) or a \textbf{binary classifier} trained on fall reports, which are often missing \cite{hoffman_underreporting_2018}.
+  \item \textbf{Our idea:} use the home care records the municipality \emph{already has}. Event: a \textbf{personal alarm subscription} (a proxy for falls). Survival analysis keeps everyone who did not get one.
+\end{itemize}
+\vspace{0.2em}
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=stealth,
+    panel/.style={draw=structure.fg!40, fill=structure.fg!4, rounded corners=3pt, line width=0.6pt},
+    ptitle/.style={font=\scriptsize\bfseries, text=structure.fg, anchor=south west}]
+  % ---------------- Panel 1: covariates from the home care record
+  \draw[panel] (0,0) rectangle (3.25,2.75);
+  \node[ptitle] at (0.05,2.75) {Covariates $\bm{x}_i$};
+  % person icon
+  \fill[structure.fg!70] (0.38,2.32) circle (0.13);
+  \fill[structure.fg!70] (0.16,1.98) arc[start angle=180,end angle=0,radius=0.22] -- cycle;
+  \node[anchor=west,align=left,font=\scriptsize] at (0.65,2.17) {Citizen $i$\\[-0.2em]{\tiny born 1930--70, minutes/week}};
+  % bars: minutes of care per service
+  \foreach \lab/\v [count=\k] in {Personal hygiene/1.05, Cleaning/0.35, Medication/0.3, Excretions/0.6} {
+    \pgfmathsetmacro{\yy}{1.72-0.33*\k}
+    \node[anchor=east,font=\tiny] at (1.62,\yy) {\lab};
+    \fill[structure.fg] (1.7,\yy-0.09) rectangle ++(\v*1.35,0.18);
+  }
+  \node[anchor=west,font=\tiny,text=black!60] at (1.62,0.2) {\dots\ 49 services};
+  % ---------------- "+" between panels
+  \node[font=\large\bfseries, text=structure.fg] at (3.5,1.37) {+};
+  % ---------------- Panel 2: outcome in a 26-week window
+  \begin{scope}[xshift=3.75cm]
+    \draw[panel] (0,0) rectangle (3.4,2.75);
+    \node[ptitle] at (0.05,2.75) {Outcome $(t_i, \delta_i)$, 26 weeks};
+    \def\xs{0.105}% cm per week
+    \draw[->,black!60] (0.35,0.42) -- (0.35+28.5*\xs,0.42);
+    \node[font=\tiny] at (0.35+19.5*\xs,0.2) {week};
+    \foreach \w in {0,13,26} {
+      \draw[black!60] (0.35+\w*\xs,0.42) -- ++(0,-0.06) node[below=-1pt,font=\tiny] {\w};
+    }
+    % rows: name / end week / event?
+    \foreach \n/\e/\ev [count=\k] in {A/9/1, B/26/0, C/14/0, D/20/1} {
+      \pgfmathsetmacro{\yy}{2.45-0.43*\k}
+      \node[anchor=east,font=\tiny] at (0.33,\yy) {\n};
+      \ifnum\ev=1
+        \draw[evt,line width=1.1pt] (0.35,\yy) -- (0.35+\e*\xs,\yy);
+        \fill[evt] (0.35+\e*\xs,\yy) circle (0.07);
+      \else
+        \draw[cens,line width=1.1pt] (0.35,\yy) -- (0.35+\e*\xs,\yy);
+        \draw[cens,fill=white,line width=0.9pt] (0.35+\e*\xs,\yy) circle (0.07);
+      \fi
+    }
+    \node[anchor=west,font=\tiny,text=evt]  at (0.35+9*\xs+0.1,2.02) {alarm};
+    \node[anchor=west,font=\tiny,text=cens] at (0.35+14*\xs+0.1,1.16) {dropped out};
+  \end{scope}
+  % ---------------- Arrow: train
+  \draw[->,very thick,structure.fg] (7.25,1.37) -- (7.85,1.37);
+  \node[font=\tiny,text=structure.fg,align=center] at (7.55,1.72) {train};
+  % ---------------- Panel 3: prediction and use
+  \begin{scope}[xshift=7.95cm]
+    \draw[panel] (0,0) rectangle (2.85,2.75);
+    \node[ptitle] at (0.05,2.75) {Individual risk};
+    \draw[->,black!60] (0.3,0.95) -- (2.65,0.95) node[below left=-1pt,font=\tiny] {week};
+    \draw[->,black!60] (0.3,0.95) -- (0.3,2.55) node[left,font=\tiny] {$\hat S$};
+    \draw[thick,structure.fg] plot[domain=0:2.25,samples=30] (0.3+\x,{0.95+1.45*exp(-0.04*\x)});
+    \draw[thick,evt] plot[domain=0:2.25,samples=30] (0.3+\x,{0.95+1.45*exp(-0.35*\x)});
+    \node[anchor=east,font=\tiny,text=structure.fg] at (2.6,2.45) {low risk};
+    \node[anchor=east,font=\tiny,text=evt] at (2.6,1.55) {high risk};
+    \node[align=center,font=\tiny] at (1.43,0.42) {rank citizens $\Rightarrow$ invite\\[-0.2em]the highest risk to training};
+  \end{scope}
+\end{tikzpicture}
+\figsource{Noninvasive: no sensors, no questionnaires, no fall reports -- only data the municipality already records.}
+\end{frame}
+
+% ------------------------------------------------------------ Fall risk 2/3
+\begin{frame}{Fall risk: data and results}
 \begin{columns}[c]
-  \begin{column}{0.44\textwidth}
-    \small
-    \begin{itemize}
-      \item Home care records from a Danish municipality (2021): \emph{what} care and \emph{how much}
-      \item Event: personal alarm subscription within 26 weeks -- a proxy for falls; $\delta_i = 0$ otherwise
-      \item 2,542 observations, 1,499 citizens, 49 covariates
-      \item \textbf{95\% censored} (126 events)
+  \begin{column}{0.42\textwidth}
+    \footnotesize
+    \textbf{Data} (Danish municipality, 2021)
+    \begin{itemize}\setlength{\itemsep}{0.05em}
+      \item 2,542 observations, 1,499 citizens, two 26-week cohorts
+      \item Age $77 \pm 10$, 59\% female
+      \item 49 covariates: minutes per service
+      \item \textbf{95\% censored} -- only 126 alarms
     \end{itemize}
-    \vspace{0.3em}
-    Best: CoxBoost, C-index 0.64 (95\% CI 0.57--0.72). SHAP \cite{lundberg_unified_2017} on RSF \cite{ishwaran_random_2008}.
+    \vspace{0.2em}
+    \textbf{Setup:} 5 models $\times$ 4 feature selectors, nested 5-fold CV.
+    \vspace{0.2em}
+
+    \textbf{Results}
+    \begin{itemize}\setlength{\itemsep}{0.05em}
+      \item Best: CoxBoost \cite{hothorn_survival_2005}, C-index 0.64 (95\% CI 0.57--0.72), D-calibrated in 5/5 folds
+      \item But curves barely drop: most stay above 0.90 at week 26 (right)
+    \end{itemize}
   \end{column}
-  \begin{column}{0.54\textwidth}
+  \begin{column}{0.56\textwidth}
     \centering
-    \includegraphics[width=\linewidth]{fall_shap_summary_plot.pdf}
+    \includegraphics[width=0.88\linewidth]{plot_fall_results.pdf}\\[0.3em]
+    \includegraphics[trim={0 207 430 0},clip,width=0.86\linewidth]{fall_rsf_survival_func.pdf}\\[-0.1em]
+    \figsource{RSF survival curves for test citizens (dotted: alarm).\\ Data and figures from Lillelund et al.~\cite{lillelund_prognosis_2026}}
+  \end{column}
+\end{columns}
+\takeaway{Ranks \emph{who} is at risk better than chance -- but cannot predict \emph{when}.}
+\end{frame}
+
+% ------------------------------------------------------------ Fall risk 3/3
+\begin{frame}{Fall risk: which services drive the risk?}
+\begin{columns}[c]
+  \begin{column}{0.33\textwidth}
+    \small
+    \textbf{Higher risk}
+    \begin{itemize}\setlength{\itemsep}{0.2em}
+      \item help with excretions
+      \item a GP-referred nurse (SUL \textsection\,138)
+    \end{itemize}
+    \vspace{0.6em}
+    \textbf{Mixed}
+    \begin{itemize}
+      \item cleaning, medication -- frequent visits may replace an alarm
+    \end{itemize}
+    \vspace{0.6em}
+    {\footnotesize\limit alarm $\neq$ fall.\par}
+  \end{column}
+  \begin{column}{0.65\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{fall_shap_summary_plot.pdf}\\[0.1em]
+    {\scriptsize SHAP \cite{lundberg_unified_2017} on RSF \cite{ishwaran_random_2008}: one dot per observation;\\ right = higher risk; red = more minutes of that service}
     \figsource{Figure from Lillelund et al.~\cite{lillelund_prognosis_2026}}
   \end{column}
 \end{columns}
-\takeaway{Modestly better than chance at ranking who falls first (C-index 0.64) -- but with only 126 events, the time to fall (i.e., alarm subscription) could not be predicted reliably.}
+\takeaway{Use as a whitelist: training is safe, so false positives are cheap -- and prevention can start \emph{before} the first fall.}
 \end{frame}
 
-\begin{frame}{Bearings: define the event, then predict}
+% ------------------------------------------------------------ Bearings 1/2
+\begin{frame}{Ball bearings: when does degradation start?}
+\venue{AAAI FSS 2023}
+\begin{columns}[c]
+  \begin{column}{0.47\textwidth}
+    \footnotesize
+    Bearings wear from contamination, poor lubrication or bad mounting. Maintenance should start when the bearing \emph{leaves normal operation} -- not at failure.
+    \vspace{0.3em}
+
+    RUL regression gives one number and drops bearings that never failed (censored).
+    \vspace{0.3em}
+
+    \textbf{Data:} run-to-failure tests under high radial load, two accelerometers at 25.6~kHz
+    \begin{itemize}\setlength{\itemsep}{0.1em}
+      \item XJTU \cite{wang_hybrid_2020}: 5 bearings, 12~kN, 2100~rpm
+      \item PRONOSTIA \cite{nectoux_pronostia_2012}: 2 bearings, 5~kN, 1500~rpm
+    \end{itemize}
+    \vspace{0.3em}
+    \textbf{Event detector:} Hilbert transform + FFT $\to$ spectrum per window; compare with the break-in spectrum (KL divergence, SD). Event when both exceed their threshold.
+  \end{column}
+  \begin{column}{0.51\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1.0cm,y=1.0cm,font=\tiny,>=stealth]
+      \draw[->,black!60] (0,0) -- (5.3,0) node[right=-1pt] {time};
+      \draw[->,black!60] (0,0) -- (0,1.95) node[above right=-2pt] {vibration};
+      % break-in, normal operation, degradation (deterministic wiggle)
+      \draw[structure.fg,thick] plot[domain=0:4.9,samples=220]
+        (\x,{0.45 + 0.8*exp(-3*\x) + (\x>3.2)*0.42*(\x-3.2)^2 + 0.05*sin(1500*\x)});
+      \draw[evt,dashed,thick] (3.35,0) -- (3.35,1.75) node[above,text=evt] {\textbf{event}};
+      \draw[black!70,dashed,thick] (4.9,0) -- (4.9,1.75) node[above] {failure};
+      \draw[<->,black!70] (3.35,1.45) -- (4.9,1.45) node[midway,above=-1pt] {time to act};
+      \node[text=black!60] at (0.35,-0.18) {break-in};
+      \node[text=black!60] at (1.9,-0.18) {normal operation};
+      \node[text=black!60] at (4.1,-0.18) {degradation};
+    \end{tikzpicture}\\[0.6em]
+    \includegraphics[width=0.97\linewidth]{event_detector.pdf}
+    \figsource{Bottom: event detection on one bearing, from Lillelund et al.~\cite{lillelund_predicting_2023}}
+  \end{column}
+\end{columns}
+\takeaway{The detector turns raw vibration into survival labels $(t_i, \delta_i)$ -- the event comes well before failure.}
+\end{frame}
+
+% ------------------------------------------------------------ Bearings 2/2
+\begin{frame}{Ball bearings: survival models on vibration features}
 \begin{columns}[c]
   \begin{column}{0.44\textwidth}
-    \small
-    XJTU \cite{wang_hybrid_2020} and PRONOSTIA \cite{nectoux_pronostia_2012}: bearings run to failure under high load.
+    \footnotesize
+    \textbf{Covariates:} 12 time-domain features per window, e.g.\ RMS, kurtosis, crest factor.
     \vspace{0.3em}
-    \begin{itemize}
-      \item \textbf{Event:} first time the vibration spectrum (FFT bins) deviates from normal operation -- well before failure
-      \item \textbf{Covariates:} 12 time-domain features from two accelerometers, e.g.
-      \[
-        \text{RMS} = \Big(\tfrac{1}{N}\textstyle\sum_{i=1}^{N} x_i^2\Big)^{1/2}
-      \]
-      \item Censoring simulated (20\%)
+
+    \textbf{Few bearings, so augment:}
+    \begin{itemize}\setlength{\itemsep}{0.1em}
+      \item each accelerometer axis as its own sample, bootstrapping, 20 slices per lifetime
+      \item 20\% censoring simulated
+      \item split by bearing (XJTU 3/2, PRONOSTIA 1/1)
     \end{itemize}
+    \vspace{0.3em}
+    \textbf{Models:} CoxPH, Weibull AFT, RSF, CoxBoost, DeepSurv \cite{katzman_deepsurv_2018}, DSM \cite{nagpal_deep_2021}.
+    \vspace{0.3em}
+
+    \textbf{Higher RMS $\Rightarrow$ earlier degradation} (CoxPH on XJTU, right).
   \end{column}
   \begin{column}{0.54\textwidth}
     \centering
-    \includegraphics[width=0.7\linewidth]{bearing_pipeline.pdf}\\[0.2em]
-    \includegraphics[width=\linewidth]{event_detector.pdf}
-    \figsource{Figures from Lillelund et al.~\cite{lillelund_predicting_2023}}
+    \includegraphics[width=0.9\linewidth]{plot_bearing_results.pdf}\\[0.1em]
+    \includegraphics[width=0.38\linewidth]{bearing_coxph_grouping.png}\\[-0.2em]
+    {\scriptsize CoxPH: low ($\le 2$) vs.\ high ($> 2$) RMS}
+    \figsource{Data and figure from Lillelund et al.~\cite{lillelund_predicting_2023}}
   \end{column}
 \end{columns}
-\end{frame}
-
-\begin{frame}{Higher vibration, earlier degradation}
-\small Six survival models on XJTU; bearings split by RMS vibration ($\le 2$ vs.\ $> 2$).
-\vspace{0.3em}
-
-\begin{columns}[T]
-  \begin{column}{0.32\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{bearing_mean_survs.png}\\
-    \scriptsize Mean predicted survival per model vs.\ KM
-  \end{column}
-  \begin{column}{0.32\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{bearing_coxph_grouping.png}\\
-    \scriptsize CoxPH: low vs.\ high RMS
-  \end{column}
-  \begin{column}{0.32\textwidth}
-    \centering
-    \includegraphics[width=\linewidth]{bearing_tte.png}\\
-    \scriptsize Simulated times and hazards per RMS group
-  \end{column}
-\end{columns}
-\figsource{Figures from Lillelund et al.~\cite{lillelund_predicting_2023}}
-\takeaway{\footnotesize C-index up to 0.70 (XJTU) and 0.76 (PRONOSTIA) -- but from very few physical bearings.}
+\takeaway{\footnotesize C-index up to 0.70 (XJTU) and 0.76 (PRONOSTIA) -- but the event comes from our detector, censoring is simulated, and only 1--2 bearings are tested.}
 \end{frame}

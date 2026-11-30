@@ -72,18 +72,21 @@ def mensa_results():
     df["dcal"] = 100 * df["dcal_pass"] / df["dcal_total"]
     datasets = ["MIMIC-IV", "Rotterdam", "PRO-ACT", "EBMT"]
     ks = {"MIMIC-IV": 3, "Rotterdam": 2, "PRO-ACT": 4, "EBMT": 5}
-    # Only the two C-indices (both: higher is better) -- calibration is in the text
+    # Discrimination (two C-indices) and calibration (IBS, D-cal); IBS axis is
+    # inverted so that "better" is to the right in every panel
     metrics = [  # column, sd column, title, higher is better
         ("ci_g", "ci_g_sd", "Global C-index", True),
         ("ci_l", "ci_l_sd", "Local C-index", True),
+        ("ibs", "ibs_sd", "IBS", False),
+        ("dcal", None, "D-calibrated (% runs)", True),
     ]
     style = {
         "MENSA": dict(c=ORANGE, m="D", s=46, z=5),
         "DeepHit": dict(c=BLUE, m="s", s=26, z=4),
         "Hierarchical": dict(c=AQUA, m="^", s=30, z=4),
     }
-    fig, axes = plt.subplots(len(datasets), len(metrics), figsize=(4.2, 2.6),
-                             gridspec_kw=dict(hspace=1.1, wspace=0.15))
+    fig, axes = plt.subplots(len(datasets), len(metrics), figsize=(6.2, 2.6),
+                             gridspec_kw=dict(hspace=1.1, wspace=0.18))
     for r, ds in enumerate(datasets):
         sub = df[df.dataset == ds]
         for c, (col, sdcol, title, up) in enumerate(metrics):
@@ -129,14 +132,17 @@ def mensa_results():
             ax.set_yticks([])
             ax.spines["left"].set_visible(False)
             ax.axhline(0, color=GRID, lw=0.8, zorder=1)
-            ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(4))
+            if col == "dcal":
+                ax.set_xticks([0, 50, 100])
+            else:
+                ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(4))
             ax.tick_params(axis="x", length=2, pad=1.5, labelsize=7)
             if r == 0:
                 ax.set_title(title, pad=10, fontweight="bold")
             if c == 0:
                 ax.text(-0.05, 0.15, f"{ds}\n($K$={ks[ds]})", transform=ax.transAxes,
                         ha="right", va="center", fontsize=7.5)
-    fig.text(0.53, -0.03, "higher is better  →", ha="center", fontsize=7.5, color=MUTED)
+    fig.text(0.53, -0.03, "better  →  (IBS axis reversed)", ha="center", fontsize=7.5, color=MUTED)
     handles = [
         plt.Line2D([], [], marker="D", ls="", color=ORANGE, mec="none", ms=6, label="MENSA (ours)"),
         plt.Line2D([], [], marker="^", ls="", color=AQUA, mec="none", ms=6, label="Hierarchical (multi-event)"),
@@ -192,8 +198,8 @@ def baysurv():
           "MCD (p=0.5)": (ORANGE, "D"), "SNGP": (AQUA, "^")}
     datasets = ["METABRIC", "SEER", "SUPPORT", "MIMIC-IV"]
 
-    fig, axes = plt.subplots(1, 3, figsize=(4.4, 2.0),
-                             gridspec_kw=dict(width_ratios=[1.4, 1, 1], wspace=0.7))
+    fig, axes = plt.subplots(1, 4, figsize=(5.8, 2.0),
+                             gridspec_kw=dict(width_ratios=[1.4, 1, 1, 1], wspace=0.7))
     # (a) C-index per dataset
     ax = axes[0]
     offs = np.linspace(-0.22, 0.22, len(models))
@@ -237,7 +243,25 @@ def baysurv():
     ax.set_xlim(0, 4.9)
     ax.set_xticks([0, 2, 4])
     ax.set_xlabel("# D-calibrated")
-    ax.set_title("Calibration", fontweight="bold")
+    ax.set_title("D-calibration", fontweight="bold")
+    hgrid(ax)
+
+    # (d) number of C-calibrated datasets (only defined for the sampling models)
+    ax = axes[3]
+    for yi, m in zip(y, models):
+        p = df[df.model == m].ccal_p
+        if p.isna().all():
+            ax.text(0.08, yi, "n/a", va="center", fontsize=6.5, color=MUTED)
+            continue
+        n = int((p > 0.05).sum())
+        ax.barh(yi, n, color=st[m][0], height=0.6)
+        ax.text(n + 0.08, yi, f"{n}/4", va="center", fontsize=6.5, color=MUTED)
+    ax.set_yticks(y, ["MLP", "VI", "MCD", "SNGP"])
+    ax.set_ylim(len(y) - 0.5, -0.5)  # same row layout as the other bar panels
+    ax.set_xlim(0, 4.9)
+    ax.set_xticks([0, 2, 4])
+    ax.set_xlabel("# C-calibrated")
+    ax.set_title("C-calibration", fontweight="bold")
     hgrid(ax)
 
     fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=4,
@@ -552,37 +576,46 @@ def als_model_vs_km():
     d = read("als_model_vs_km.csv")
     order = ["coxph", "rsf", "deepsurv", "mtlr", "mensa"]
     names = {"coxph": "CoxPH", "rsf": "RSF", "deepsurv": "DeepSurv", "mtlr": "MTLR", "mensa": "MENSA"}
-    fig, axes = grid_3_2((4.3, 2.75), vgap=0.3, h=0.32, top=0.05)
+    # One row of five panels, models on a shared y-axis (labels written once),
+    # sized for full slide width so fonts stay >= 8 pt on screen
+    fig, axes = plt.subplots(1, len(ALS_EVENTS), figsize=(4.6, 1.75), sharey=True,
+                             gridspec_kw=dict(wspace=0.6))
+    ys = np.arange(len(order))
     for k, (ax, ev) in enumerate(zip(axes, ALS_EVENTS), start=1):
         sub = d[d.EventId == k]
         km = sub.MAEKM.mean()
-        for j, m in enumerate(order):
+        for y, m in zip(ys, order):
             x = sub[sub.ModelName == m].MAEM.values
             ci = stats.sem(x) * stats.t.ppf(0.975, len(x) - 1)
             col = ORANGE if m == "mensa" else GRAY
-            ax.errorbar([j], [x.mean()], yerr=[ci], fmt="o", color=col, ms=3.5,
-                        elinewidth=1.1, capsize=0)
-        ax.axhline(km, color=INK, lw=0.9, ls="--")
-        ax.set_title(ev, fontsize=10, fontweight="bold", pad=3)
-        ax.set_xticks(range(len(order)))
-        ax.set_xticklabels([names[m] for m in order], rotation=45, ha="right", fontsize=6)
-        ax.tick_params(axis="y", labelsize=6.5, length=2, pad=1.5)
-        ax.tick_params(axis="x", length=0, pad=1)
-        ax.set_xlim(-0.6, len(order) - 0.4)
-        ax.grid(axis="y", color=GRID, lw=0.5)
+            ax.errorbar([x.mean()], [y], xerr=[ci], fmt="o", color=col,
+                        ms=4.5 if m == "mensa" else 3.5, elinewidth=1.2, capsize=0,
+                        clip_on=True, zorder=3)
+        ax.axvline(km, color=INK, lw=1.0, ls="--", zorder=2)
+        ax.set_title(ev, fontsize=8, pad=3)
+        # two well-separated ticks per panel (narrow panels; avoid label collisions)
+        ax.set_xticks({"Speech": [160, 240], "Swallowing": [100, 200], "Handwriting": [140, 170],
+                       "Walking": [140, 160], "Dyspnea": [200, 400]}[ev])
+        ax.tick_params(axis="x", labelsize=8, length=2, pad=1.5)
+        ax.tick_params(axis="y", length=0, pad=2, labelsize=8)
+        ax.grid(axis="x", color=GRID, lw=0.5)
         ax.set_axisbelow(True)
+        ax.spines["left"].set_visible(k == 1)
         # keep the RSF outlier on Dyspnea from flattening the panel
         if ev == "Dyspnea":
-            ax.set_ylim(120, 420)
-            rsf = sub[sub.ModelName == "rsf"].MAEM.mean()
-            ax.annotate(f"RSF {rsf:.0f}↑", (1, 410), ha="center", va="top", fontsize=6, color=MUTED)
-    axes[0].set_ylabel("mMAE [days]", fontsize=7.5)
-    axes[3].set_ylabel("mMAE [days]", fontsize=7.5)
-    handles = [plt.Line2D([], [], color=INK, lw=0.9, ls="--", label="Kaplan–Meier"),
-               plt.Line2D([], [], color=ORANGE, marker="o", ls="", ms=4, label="MENSA"),
+            # RSF (850 days) is off-scale; it is named in the slide's source line
+            ax.set_xlim(130, 450)
+        else:
+            lo, hi = ax.get_xlim()
+            ax.set_xlim(lo - 0.04 * (hi - lo), max(hi, km) + 0.08 * (hi - lo))
+    axes[0].set_yticks(ys, [names[m] for m in order])
+    axes[0].set_ylim(len(order) - 0.5, -0.6)
+    fig.supxlabel("mMAE [days], lower is better", fontsize=8.5, y=-0.06)
+    handles = [plt.Line2D([], [], color=INK, lw=1.0, ls="--", label="Kaplan–Meier"),
+               plt.Line2D([], [], color=ORANGE, marker="o", ls="", ms=4.5, label="MENSA"),
                plt.Line2D([], [], color=GRAY, marker="o", ls="", ms=4, label="Other models (mean ± 95% CI)")]
-    fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, fontsize=7,
-               bbox_to_anchor=(0.5, -0.14))
+    fig.legend(handles=handles, loc="upper center", ncol=3, frameon=False, fontsize=8,
+               bbox_to_anchor=(0.5, -0.12), handletextpad=0.4, columnspacing=1.2)
     save(fig, "plot_als_model_vs_km.pdf")
 
 
@@ -698,7 +731,67 @@ def metric_illustrations():
     save(fig, "plot_metrics_calibration.pdf")
 
 
+# ------------------------------------------------------------ RQ4: fall risk
+def fall_results():
+    df = read("fall_results.csv")
+    models = ["CoxPH", "CoxPH (L1)", "CoxPH (L2)", "RSF", "CoxBoost"]
+    labels = {"CoxPH": "CoxPH", "CoxPH (L1)": r"CoxPH ($\ell_1$)",
+              "CoxPH (L2)": r"CoxPH ($\ell_2$)", "RSF": "RSF", "CoxBoost": "CoxBoost"}
+    fig, ax = plt.subplots(figsize=(2.9, 1.35))
+    ax.axvline(0.5, color=MUTED, lw=0.8, ls="--")
+    ax.text(0.505, -0.62, "chance", fontsize=6.5, color=MUTED, va="center")
+    for i, m in enumerate(models):
+        d = df[df.model == m]
+        best = d.loc[d.ci_h.idxmax()]
+        others = d.drop(index=d.ci_h.idxmax())
+        ax.scatter(others.ci_h, [i] * len(others), color=GRAY, s=12, zorder=2,
+                   linewidth=0, label="other feature selectors" if i == 0 else None)
+        c = ORANGE if m == "CoxBoost" else BLUE
+        ax.errorbar(best.ci_h, i, xerr=best.ci_h_sd, fmt="o", color=c, ms=5,
+                    elinewidth=1.2, capsize=0, zorder=3,
+                    label="best selector (mean $\\pm$ sd)" if i == 0 else None)
+        ax.text(best.ci_h + best.ci_h_sd + 0.008, i, f"{best.ci_h:.2f}",
+                va="center", fontsize=6.5, color=INK)
+    ax.set_yticks(range(len(models)), [labels[m] for m in models])
+    ax.set_ylim(len(models) - 0.4, -0.9)
+    ax.set_xlim(0.45, 0.78)
+    ax.set_xlabel("Harrell's C-index (5-fold CV)")
+    hgrid(ax)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.45, 1.0), ncol=2, frameon=False,
+              fontsize=6.3, handletextpad=0.2, columnspacing=0.8)
+    save(fig, "plot_fall_results.pdf")
+
+
+# ------------------------------------------------------------ RQ4: bearings
+def bearing_results():
+    df = read("bearing_results.csv")
+    models = ["CoxPH", "Weibull AFT", "RSF", "CoxBoost", "DeepSurv", "DSM"]
+    st = {"XJTU": (BLUE, "o", -0.12), "PRONOSTIA": (AQUA, "s", 0.12)}
+    fig, axes = plt.subplots(1, 2, figsize=(3.3, 1.9), sharey=True,
+                             gridspec_kw=dict(wspace=0.18))
+    panels = [("ci", "C-index (Harrell)", "higher is better"),
+              ("ibs", "IBS", "lower is better")]
+    for ax, (col, title, note) in zip(axes, panels):
+        for ds, (c, mk, off) in st.items():
+            d = df[df.dataset == ds].set_index("model").loc[models]
+            ax.scatter(d[col], np.arange(len(models)) + off, color=c, marker=mk, s=18, linewidths=0,
+                       zorder=3, label=ds)
+        ax.set_title(title, fontweight="bold")
+        ax.set_xlabel(note, fontsize=6.5, color=MUTED)
+        hgrid(ax)
+    axes[0].axvline(0.5, color=MUTED, lw=0.8, ls="--")
+    axes[0].set_xlim(0.48, 0.8)
+    axes[1].set_xlim(0.15, 0.45)
+    axes[0].set_yticks(range(len(models)), models)
+    axes[0].set_ylim(len(models) - 0.5, -0.5)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="upper center", ncol=2,
+               frameon=False, bbox_to_anchor=(0.55, 1.1), handletextpad=0.2)
+    save(fig, "plot_bearing_results.pdf")
+
+
 if __name__ == "__main__":
+    fall_results()
+    bearing_results()
     mensa_results()
     mensa_ablation()
     baysurv()
