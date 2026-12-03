@@ -9,6 +9,57 @@
 \end{frame}
 
 % ---------------------------------------------------------- Background
+\begin{frame}{Five views of the same distribution}
+\footnotesize
+Know one function and you know them all (all conditional on $\bm{x}$, dropped for brevity):\\[0.4em]
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l l l l@{}}
+  \toprule
+  & \textbf{In terms of $S$} & \textbf{Read as} & \textbf{We use it for} \\
+  \midrule
+  Survival    & $S(t) = \Pr(E > t)$                 & still event-free at $t$?    & ISD, IBS, D-calibration \\
+  CDF         & $F(t) = 1 - S(t)$                   & event happened by $t$?      & copulas, competing risks \\
+  PDF         & $f(t) = -\tfrac{\d}{\d t} S(t)$     & \emph{when} does it happen? & likelihood, MENSA \\
+  Hazard      & $h(t) = f(t) \,/\, S(t)$            & risk now, if event-free     & CoxPH, Weibull \\
+  Cum.\ hazard & $H(t) = -\log S(t)$                & risk built up: $\int_0^t h(u)\,\d u$ & $S(t) = e^{-H(t)}$ \\
+  \bottomrule
+\end{tabular}
+\\[0.5em]
+\textbf{Hazard}: the event rate \emph{right now} among those still event-free (a rate, so it can exceed 1).\\[0.3em]
+\textbf{Example} (constant risk $\lambda$): $S(t) = e^{-\lambda t}$, $f(t) = \lambda e^{-\lambda t}$, $h(t) = \lambda$, $H(t) = \lambda t$\\[0.3em]
+\centering
+\begin{tikzpicture}[x=1.15cm,font=\scriptsize]
+  % Panel 1: S and F
+  \begin{scope}[y=1.3cm]
+    \draw[->] (0,0) -- (2.25,0) node[below] {$t$};
+    \draw[->] (0,0) -- (0,1.2);
+    \draw[thick,structure.fg] plot[domain=0:2.1,samples=40] (\x,{exp(-1.5*\x)});
+    \draw[thick,black!50] plot[domain=0:2.1,samples=40] (\x,{1-exp(-1.5*\x)});
+    \node[structure.fg,anchor=west] at (0.05,1.08) {$S(t)$};
+    \node[black!60,anchor=east] at (2.15,1.08) {$F(t)$};
+  \end{scope}
+  % Panel 2: f
+  \begin{scope}[xshift=3.5cm,y=0.7cm]
+    \draw[->] (0,0) -- (2.25,0) node[below] {$t$};
+    \draw[->] (0,0) -- (0,2.2);
+    \draw[thick,structure.fg] plot[domain=0:2.1,samples=40] (\x,{1.5*exp(-1.5*\x)});
+    \node[structure.fg,anchor=west] at (0.05,2.0) {$f(t)$};
+    \node[black!60,align=center,font=\tiny] at (1.4,1.0) {falls: fewer\\are left};
+  \end{scope}
+  % Panel 3: h and H
+  \begin{scope}[xshift=7.0cm,y=0.45cm]
+    \draw[->] (0,0) -- (2.25,0) node[below] {$t$};
+    \draw[->] (0,0) -- (0,3.4);
+    \draw[thick,red!70!black] (0,1.5) -- (2.1,1.5);
+    \draw[thick,black!50] (0,0) -- (2.1,3.15);
+    \node[red!70!black,anchor=west] at (0.05,3.1) {$h(t)$};
+    \node[black!60,anchor=west] at (2.1,3.15) {$H(t)$};
+    \node[red!70!black,font=\tiny,anchor=south] at (0.55,1.5) {stays flat};
+  \end{scope}
+\end{tikzpicture}
+\takeaway{Same risk every day, yet $f$ falls because fewer are left -- $h = f/S$ corrects for this.}
+\end{frame}
+
 \begin{frame}{Good ranking $\neq$ good probabilities}
 \small
 Three models, four patients (stars = true event times):
@@ -79,4 +130,232 @@ Uno's C-index \cite{uno2011c} and the Brier score / IBS \cite{graf1999assessment
     \figsource{Data from Lillelund et al.~\cite{lillelund_mensa_2026}}
   \end{column}
 \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- RQ3
+% Copula slides cut from the main talk (full versions).
+\begin{frame}{Modeling dependent $E$ and $C$ with a copula}
+\begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+    \small
+    A \textbf{copula} glues the two survival functions into a joint one \cite{Sklar1959}:
+    \[
+      \Pr(E > e, C > c) = \mathcal{C}_\theta\big(S_E(e), S_C(c)\big)
+    \]
+    \textbf{Clayton} \cite{clayton1978model}: transform with $\varphi_\theta(u) = u^{-\theta} - 1$, add, transform back:
+    \[
+      \mathcal{C}_\theta(u, v) = \varphi_\theta^{-1}\big(\varphi_\theta(u) + \varphi_\theta(v)\big)
+    \]
+    \textbf{Example:} $u = v = 0.5$ -- half event-free, half not yet censored. Who is both?\par\vspace{0.3em}
+    {\centering\footnotesize\setlength{\tabcolsep}{4pt}%
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      Transform $\varphi$ & Transform, add & Joint \\
+      \midrule
+      Independent: $-\log u$ & $0.69 + 0.69 = 1.39$ & \textbf{0.25} \\
+      Clayton: $u^{-2} - 1$ & $3 + 3 = 6$ & \textbf{0.38} \\
+      \bottomrule
+    \end{tabular}\par}
+    \vspace{0.3em}
+    Same marginals, more overlap: the healthy patients tend to be in both groups.\\[0.3em]
+    Kendall's $\tau = \frac{\theta}{\theta + 2}$: $\theta = 2$ is $\tau = 0.5$, used in our simulations.
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{clayton_copula.pdf}
+    \figsource{Figure from Lillelund et al.~\cite{lillelund_overcoming_2026}. Clayton copula on the CDFs (its original definition); our method applies it to $S_E$ and $S_C$.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Estimating $S_E$: the copula-graphic estimator}
+\begin{columns}[c]
+  \begin{column}{0.56\textwidth}
+    \small%
+    \setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}%
+    \setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}%
+    \textbf{Goal:} $S_E(t)$ -- but we only see who is still at risk, $\Pr(T > t)$, with $T = \min(E, C)$.
+    \vspace{0.6em}
+
+    \textbf{Recipe:} each time a patient leaves, the at-risk fraction drops from $\tfrac{n_i}{n}$ to $\tfrac{n_i - 1}{n}$. Pick a scale $g$ on which event and censoring drops \emph{add up}, and sum only the drops caused by events:
+    \[
+      g\big(\hat S_E(t)\big) = \sum_{t_i \le t,\ \delta_i = 1}
+      \Big[g\big(\tfrac{n_i - 1}{n}\big) - g\big(\tfrac{n_i}{n}\big)\Big]
+    \]
+    \par\vspace{0.2em}%
+    \noindent\textbf{The scale follows from the assumption:}\par\vspace{0.3em}
+    {\centering\footnotesize\setlength{\tabcolsep}{4pt}%
+    \begin{tabular}{@{}lll@{}}
+      \toprule
+      Assumption & Scale $g = \varphi$ & Estimator \\
+      \midrule
+      Independent & $-\log u$ & Kaplan--Meier \\
+      Clayton ($\theta$) & $u^{-\theta} - 1$ & Copula-graphic \cite{Zheng1995,Rivest2001} \\
+      \bottomrule
+    \end{tabular}\par}
+    \vspace{0.4em}
+    {\footnotesize With $g = -\log$, each step is $\log\tfrac{n_i}{n_i - 1}$, so $\hat S_E = \prod_i \big(1 - \tfrac{1}{n_i}\big)$: the usual KM.\par}
+  \end{column}
+  \begin{column}{0.42\textwidth}
+    \centering
+    \definecolor{evtc}{HTML}{EB6834}%
+    \definecolor{censc}{HTML}{1BAF7A}%
+    {\scriptsize\textbf{On scale $g$, the drops add up}}\\[0.2em]
+    % Toy risk set (g = -log): 8 patients, exits at t = 1..6: E, C, E, C, E, E
+    \begin{tikzpicture}[x=0.5cm,y=1.15cm,font=\tiny,>=stealth]
+      \draw[->,black!60] (0,0) -- (6.9,0) node[below left=-1pt] {time};
+      \draw[->,black!60] (0,0) -- (0,1.6) node[above=-1pt] {$g$};
+      % all drops: g(at-risk fraction), from data
+      \draw[black!45,line width=0.6pt] (0,0) -- (1,0) (1,0.134) -- (2,0.134) (2,0.288) -- (3,0.288)
+        (3,0.470) -- (4,0.470) (4,0.693) -- (5,0.693) (5,0.981) -- (6,0.981) (6,1.386) -- (6.6,1.386);
+      \foreach \t/\a/\b/\c in {1/0/0.134/evtc, 2/0.134/0.288/censc, 3/0.288/0.470/evtc,
+                               4/0.470/0.693/censc, 5/0.693/0.981/evtc, 6/0.981/1.386/evtc}
+        {\draw[\c,line width=2pt] (\t,\a) -- (\t,\b);}
+      % event drops only
+      \draw[evtc,line width=0.6pt] (1,0) -- (1,0.134) -- (3,0.134) -- (3,0.316)
+        -- (5,0.316) -- (5,0.604) -- (6,0.604) -- (6,1.009) -- (6.6,1.009);
+      % total = event part + censoring part
+      \draw[evtc,thick] (6.8,0.02) -- ++(0.1,0) -- (6.9,0.99) -- ++(-0.1,0);
+      \node[anchor=west,text=evtc,align=left] at (6.9,0.5) {event\\[-0.3em]part};
+      \draw[censc,thick] (6.8,1.03) -- ++(0.1,0) -- (6.9,1.37) -- ++(-0.1,0);
+      \node[anchor=west,text=censc,align=left] at (6.9,1.2) {censoring\\[-0.3em]part};
+      % legend
+      \node[anchor=west] at (0.1,1.48) {\textcolor{black!45}{\rule[0.25ex]{1.2em}{0.6pt}} all drops (from data): \textcolor{evtc}{\textbf{event}}, \textcolor{censc}{\textbf{censored}}};
+      \node[anchor=west] at (0.1,1.31) {\textcolor{evtc}{\rule[0.25ex]{1.2em}{0.6pt}} event drops only $\to \hat S_E$};
+    \end{tikzpicture}\\[0.8em]
+    \includegraphics[width=0.86\linewidth]{km_vs_cg.pdf}
+    \figsource{Simulated, Clayton $\tau = 0.5$. KM treats dropouts as average patients, so it stays too high.}
+  \end{column}
+\end{columns}
+\takeaway{KM and CG: same recipe, different scale -- the only place the copula enters IBS-Dep.}
+\end{frame}
+
+\begin{frame}{Margin time of a censored patient}
+\begin{columns}[c]
+  \begin{column}{0.46\textwidth}
+    \small
+    A patient censored at $c$: when would the event have happened?
+    \vspace{0.3em}
+
+    \textbf{Margin time} \cite{haider2020effective} -- the expected event time, given survival past $c$:
+    \[
+      e^{\text{margin}} = c + \frac{\int_{c}^{\infty} \hat S(t)\, \d t}{\hat S(c)}
+    \]
+    \vspace{-0.4em}
+    \begin{itemize}
+      \item With Kaplan--Meier: $\approx 9.9$ -- far too late.
+      \item With $\hat S_{\text{CG}}$: $\approx 6.5$ (truth 6.6).
+    \end{itemize}
+  \end{column}
+  \begin{column}{0.52\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{plot_margin_time_cg.pdf}
+    \figsource{Simulated data, Clayton copula with $\tau = 0.5$.}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Semi-synthetic data: real covariates, known event times}
+\small
+Real data never reveal the censored event times, so the true (oracle) IBS is unknown. We build 12 datasets -- healthcare, clinical studies, industry -- where it is known:
+\vspace{0.3em}
+
+\centering
+\includegraphics[width=\linewidth]{evaluation_pipeline.pdf}
+\figsource{Figure from Lillelund et al.~\cite{lillelund_overcoming_2026}}
+\vspace{0.2em}
+\raggedright
+\begin{columns}[T]
+  \begin{column}{0.49\textwidth}
+    \footnotesize
+    \textbf{Build (1--5).} Fit CoxPH models for event and censoring times, then draw new times for every patient -- the event times are the ground truth (4). Keep only the top-$k$ features (2): the dropped ones affect both $E$ and $C$, so censoring becomes \textbf{dependent}.
+  \end{column}
+  \begin{column}{0.49\textwidth}
+    \footnotesize
+    \textbf{Evaluate (6--8).} Fit Clayton and Frank copulas, with $\theta$ estimated by maximum likelihood under the copula \cite{Foomani2023}. Train five learners, and score them with IBS-IPCW and IBS-Dep. Compare each with the oracle IBS.
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Step 6: learning $\theta$ from data}
+\definecolor{cA}{HTML}{2A78D6}
+\definecolor{cB}{HTML}{EB6834}
+\begin{columns}[c]
+  \begin{column}{0.5\textwidth}
+    \small
+    Each patient has a relapse time $E$ and a dropout time $C$. We only observe whichever comes first.
+    \vspace{0.3em}
+
+    An \textbf{observed relapse at $t$} needs two things:
+    \begin{enumerate}\setlength{\itemsep}{0.3em}
+      \item the relapse happens at $t$: \ $f_E(t)$
+      \item the patient is still in the study, \emph{given} that:
+        \[
+          \frac{\textcolor{cA}{A}}{\textcolor{cA}{A} + \textcolor{cB}{B}} = \Pr(C > t \mid E = t) = \partial_1 \mathcal{C}_\theta
+        \]
+    \end{enumerate}
+    \vspace{-0.3em}
+    \textbf{Independent:} this share is just $S_C(t)$, so $\theta$ plays no role.\\[0.2em]
+    \textbf{Dependent:} e.g.\ Clayton $\theta = 5$ at $S_E = S_C = 0.61$: share $0.46$, not $0.61$.
+  \end{column}
+  \begin{column}{0.48\textwidth}
+    \centering
+    \begin{tikzpicture}[x=1.0cm,y=0.9cm,font=\scriptsize,>=stealth]
+      % at-risk corner and the window at t (t = 5 months; 20 months = 4.5 units)
+      \fill[cA!9] (1.125,1.125) rectangle (4.6,4.6);
+      \fill[black!9] (1.125,0) rectangle (1.44,4.6);
+      % simulated patients: Clayton copula, theta = 5, exponential times (mean 10 months)
+      \foreach \px/\py in {1.83/1.88, 0.22/0.06, 3.08/3.58, 2.30/1.63, 0.63/1.62, 3.60/2.40, 1.49/1.27, 3.19/3.19, 2.41/2.22, 0.58/0.86, 0.49/0.97, 1.44/1.96, 1.89/1.05, 2.06/2.08, 0.14/0.16, 2.73/1.76, 0.16/0.13, 2.04/1.53, 3.52/3.72, 3.11/3.51, 3.14/2.74, 0.49/0.61, 0.42/1.56, 0.48/1.47, 2.98/2.87, 2.74/2.46, 0.76/0.18, 0.78/2.14, 0.39/0.51, 0.60/1.18, 1.50/0.99, 0.83/1.36, 0.60/0.97, 3.71/3.46, 0.05/0.10, 1.02/1.18, 0.90/0.61, 0.78/1.06, 2.71/2.65, 0.66/0.59, 1.69/1.56, 3.83/3.99, 2.04/1.80, 3.66/2.21, 0.65/1.98, 2.06/1.39, 0.36/0.04, 0.77/0.18, 1.73/2.19, 0.00/0.06, 0.74/0.63, 1.93/1.52, 2.09/2.05, 0.36/0.43, 1.04/0.81, 0.82/0.71, 4.12/3.24, 1.83/1.56, 0.97/0.40, 1.97/1.41, 1.61/1.82, 3.11/3.16, 1.06/1.59, 1.12/1.07, 3.46/2.97, 2.16/1.89, 0.16/0.06, 1.58/2.65, 0.46/0.47, 0.86/1.25, 0.96/1.05, 0.28/0.39, 0.25/0.37, 0.14/0.60, 0.68/1.04, 2.18/1.74, 3.84/3.05, 0.16/0.49, 0.41/0.76, 4.11/2.72, 0.77/1.00, 4.43/3.17, 2.28/1.26, 0.99/1.62, 2.71/2.82, 2.70/2.89, 3.76/3.33, 0.09/0.17, 1.84/1.80, 1.59/2.36, 0.97/0.80, 0.26/0.26, 2.53/2.03, 0.54/0.76, 0.90/2.23, 0.17/0.52, 2.46/2.70, 2.09/2.99, 0.26/1.26, 3.19/4.07, 0.48/0.38, 0.21/0.10, 1.86/1.61, 0.96/2.74, 0.12/0.10, 0.31/0.16, 1.79/2.53, 0.89/0.72, 3.57/3.99, 0.95/1.04, 0.55/1.21, 1.45/1.40, 2.44/2.96, 1.84/2.08, 2.54/3.50, 0.23/0.16, 3.65/1.77, 2.71/3.37, 1.75/1.81, 2.96/2.84, 0.70/1.27, 2.52/1.70, 3.77/4.10, 3.70/3.03, 0.46/0.83, 1.07/0.52, 1.54/1.06, 2.73/2.92, 0.42/0.59, 0.90/0.47, 0.42/0.57, 2.59/2.47, 0.66/0.13, 1.48/1.64, 0.71/2.51, 0.59/0.71, 2.32/2.12, 0.36/0.01, 0.20/0.78, 2.85/2.25, 0.64/0.37, 3.82/4.04, 0.04/0.17, 2.07/1.54, 1.02/0.63, 0.84/0.21, 2.45/1.74, 0.11/0.07, 1.98/1.63, 3.79/4.26, 0.48/0.86, 0.15/0.16, 0.74/0.33, 3.29/3.18, 2.65/3.56, 0.67/0.66, 2.82/1.97, 1.57/0.76, 4.12/3.87, 0.34/0.37, 0.46/0.06, 0.70/1.26, 2.48/2.60, 0.32/0.46, 0.55/0.31, 1.56/0.03, 3.61/3.18, 0.58/0.94, 0.37/0.26, 0.37/0.53, 0.87/1.20, 0.43/0.92, 3.41/2.33, 0.71/0.66, 0.76/0.57, 1.70/3.15, 0.79/1.23, 3.73/3.47, 2.35/2.92, 0.25/0.23, 1.49/2.63, 2.30/1.53, 2.44/3.47, 2.33/2.76, 0.16/0.24, 2.07/1.31, 0.33/0.50, 0.29/0.73, 2.52/3.05, 2.59/2.77, 2.33/2.57, 0.05/0.04, 3.29/3.23, 0.96/0.64, 1.55/1.73, 2.33/2.87, 1.50/1.50, 2.58/3.04, 1.76/2.03, 4.13/2.50, 0.42/0.41, 3.45/3.43, 1.67/2.04, 2.63/2.36, 3.64/3.16, 0.13/0.50, 2.04/1.60, 3.14/3.14, 4.48/2.17, 3.99/4.39, 1.90/1.93, 2.16/2.10, 1.03/2.47, 0.71/0.60, 2.94/2.29, 3.73/3.16, 2.84/2.64, 2.24/2.00, 3.02/3.84, 2.92/3.22, 0.16/0.31, 0.49/0.16, 1.77/1.48, 0.47/0.23, 1.79/0.25, 0.35/1.42, 2.93/3.37, 0.94/0.74, 1.88/1.37, 3.60/2.31, 0.56/0.33, 0.46/0.61, 0.33/0.12, 1.44/1.43, 2.02/2.33, 1.78/1.02, 0.96/1.08, 0.36/0.05, 2.60/2.58, 0.06/0.06, 1.66/1.86, 3.37/3.96, 1.12/1.50, 0.58/0.67, 2.65/2.58, 3.78/4.00, 1.03/1.25, 1.12/1.09} {\fill[black!30] (\px,\py) circle (0.033);}
+      \foreach \px/\py in {1.40/1.42, 1.39/2.31, 1.25/1.92, 1.34/2.17, 1.26/1.27, 1.24/1.63, 1.33/1.24, 1.17/1.70, 1.43/1.24, 1.40/1.78, 1.25/2.28, 1.28/1.32} {\fill[cA] (\px,\py) circle (0.06);}
+      \foreach \px/\py in {1.27/1.02, 1.19/0.54, 1.37/0.96, 1.40/0.14, 1.34/0.77, 1.24/0.15, 1.34/0.46, 1.16/0.54, 1.14/0.04, 1.24/1.10, 1.25/0.11, 1.36/0.04, 1.29/0.22, 1.17/0.96, 1.28/0.29} {\fill[cB] (\px,\py) circle (0.06);}
+      % axes and the lines at t
+      \draw[->,black!70] (0,0) -- (4.8,0) node[below left=1pt] {relapse time $E$};
+      \draw[->,black!70] (0,0) -- (0,4.8) node[above right=-1pt] {dropout time $C$};
+      \draw[black] (1.125,0) -- (1.125,4.6);
+      \draw[black] (0,1.125) -- (4.6,1.125);
+      \node[below] at (1.125,0) {$t$};
+      \node[left] at (0,1.125) {$t$};
+      % labels in the empty off-diagonal corners, with arrows to each group
+      \node[anchor=west,text=cA,align=left,font=\scriptsize\bfseries,fill=cA!9,inner sep=1.5pt] (la) at (1.6,4.1) {A: still in study\\[-0.2em]\mdseries relapse is seen};
+      \draw[->,cA,thick] (la.south west) ++(0.1,0) -- (1.33,2.4);
+      \node[anchor=west,text=cB,align=left,font=\scriptsize\bfseries] (lb) at (2.3,0.55) {B: dropped out earlier\\[-0.2em]\mdseries recorded as censored};
+      \draw[->,cB,thick] (lb.west) -- (1.5,0.75);
+      \node[anchor=south east,text=cA!80!black,font=\tiny,fill=cA!9,inner sep=1.5pt] at (4.6,1.17) {at risk: neither has happened};
+    \end{tikzpicture}
+    \figsource{Simulated: Clayton copula, $\theta = 5$, $t = 5$ months.}
+  \end{column}
+\end{columns}
+\vspace{0.2em}
+\[
+  \hat\theta = \argmax_{\theta} \sum_{i=1}^{N}
+  \delta_i \log\big[f_E(t_i)\,\partial_1 \mathcal{C}_\theta\big]
+  + (1-\delta_i) \log\big[f_C(t_i)\,\partial_2 \mathcal{C}_\theta\big]
+  \qquad \text{\cite{Foomani2023}}
+\]
+\takeaway{$\hat\theta$ best predicts who we see relapse, who drops out, and when.}
+\end{frame}
+
+% ---------------------------------------------------------------- RQ4
+\begin{frame}{Ball bearings: the event detector}
+\begin{columns}[c]
+  \begin{column}{0.42\textwidth}
+    \small
+    For each window: Hilbert transform + FFT $\to$ a spectrum.
+    \vspace{0.4em}
+
+    Compare it with the break-in spectrum using
+    \begin{itemize}
+      \item KL divergence
+      \item standard deviation (SD)
+    \end{itemize}
+    \vspace{0.2em}
+    \textbf{Event} when both exceed their threshold.
+  \end{column}
+  \begin{column}{0.56\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{event_detector.pdf}
+    \figsource{Event detection on one bearing, from Lillelund et al.~\cite{lillelund_predicting_2023}}
+  \end{column}
+\end{columns}
+\takeaway{The detector turns raw vibration into survival labels $(t_i, \delta_i)$.}
 \end{frame}

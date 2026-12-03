@@ -12,6 +12,8 @@
     \[
       S_E(t \mid \bm{x}) = \Pr(E > t \mid X = \bm{x}) = 1 - F_E(t \mid \bm{x})
     \]
+    {\footnotesize Density $f_E(t \mid \bm{x}) = -\tfrac{\d}{\d t} S_E(t \mid \bm{x})$: \emph{when} the event happens.\par}
+    \vspace{0.4em}
     From one curve we can read off
     \begin{itemize}
       \item a risk ranking,
@@ -32,57 +34,6 @@
     \figsource{Figure courtesy of Qi et al.~\cite{qi2025enhancing}}
   \end{column}
 \end{columns}
-\end{frame}
-
-\begin{frame}{Five views of the same distribution}
-\footnotesize
-Know one function and you know them all (all conditional on $\bm{x}$, dropped for brevity):\\[0.4em]
-\renewcommand{\arraystretch}{1.3}
-\begin{tabular}{@{}l l l l@{}}
-  \toprule
-  & \textbf{In terms of $S$} & \textbf{Read as} & \textbf{We use it for} \\
-  \midrule
-  Survival    & $S(t) = \Pr(E > t)$                 & still event-free at $t$?    & ISD, IBS, D-calibration \\
-  CDF         & $F(t) = 1 - S(t)$                   & event happened by $t$?      & copulas, competing risks \\
-  PDF         & $f(t) = -\tfrac{\d}{\d t} S(t)$     & \emph{when} does it happen? & likelihood, MENSA \\
-  Hazard      & $h(t) = f(t) \,/\, S(t)$            & risk now, if event-free     & CoxPH, Weibull \\
-  Cum.\ hazard & $H(t) = -\log S(t)$                & risk built up: $\int_0^t h(u)\,\d u$ & $S(t) = e^{-H(t)}$ \\
-  \bottomrule
-\end{tabular}
-\\[0.5em]
-\textbf{Hazard}: the event rate \emph{right now} among those still event-free (a rate, so it can exceed 1).\\[0.3em]
-\textbf{Example} (constant risk $\lambda$): $S(t) = e^{-\lambda t}$, $f(t) = \lambda e^{-\lambda t}$, $h(t) = \lambda$, $H(t) = \lambda t$\\[0.3em]
-\centering
-\begin{tikzpicture}[x=1.15cm,font=\scriptsize]
-  % Panel 1: S and F
-  \begin{scope}[y=1.3cm]
-    \draw[->] (0,0) -- (2.25,0) node[below] {$t$};
-    \draw[->] (0,0) -- (0,1.2);
-    \draw[thick,structure.fg] plot[domain=0:2.1,samples=40] (\x,{exp(-1.5*\x)});
-    \draw[thick,black!50] plot[domain=0:2.1,samples=40] (\x,{1-exp(-1.5*\x)});
-    \node[structure.fg,anchor=west] at (0.05,1.08) {$S(t)$};
-    \node[black!60,anchor=east] at (2.15,1.08) {$F(t)$};
-  \end{scope}
-  % Panel 2: f
-  \begin{scope}[xshift=3.5cm,y=0.7cm]
-    \draw[->] (0,0) -- (2.25,0) node[below] {$t$};
-    \draw[->] (0,0) -- (0,2.2);
-    \draw[thick,structure.fg] plot[domain=0:2.1,samples=40] (\x,{1.5*exp(-1.5*\x)});
-    \node[structure.fg,anchor=west] at (0.05,2.0) {$f(t)$};
-    \node[black!60,align=center,font=\tiny] at (1.4,1.0) {falls: fewer\\are left};
-  \end{scope}
-  % Panel 3: h and H
-  \begin{scope}[xshift=7.0cm,y=0.45cm]
-    \draw[->] (0,0) -- (2.25,0) node[below] {$t$};
-    \draw[->] (0,0) -- (0,3.4);
-    \draw[thick,red!70!black] (0,1.5) -- (2.1,1.5);
-    \draw[thick,black!50] (0,0) -- (2.1,3.15);
-    \node[red!70!black,anchor=west] at (0.05,3.1) {$h(t)$};
-    \node[black!60,anchor=west] at (2.1,3.15) {$H(t)$};
-    \node[red!70!black,font=\tiny,anchor=south] at (0.55,1.5) {stays flat};
-  \end{scope}
-\end{tikzpicture}
-\takeaway{Same risk every day, yet $f$ falls because fewer are left -- $h = f/S$ corrects for this.}
 \end{frame}
 
 \begin{frame}{Censoring assumptions matter}
@@ -159,52 +110,40 @@ Both models split it into a shared part and a personal part:
 
 \begin{frame}{Evaluating survival models: three families of metrics}
 \small
-\setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{3pt}
-\setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{3pt}
 \begin{columns}[c]
-  \begin{column}{0.6\textwidth}
-    \textbf{Discrimination} -- is the ranking right? \cite{harrell1996multivariable}
-    \[
-      \text{CI} = \frac{\sum_{i,j} \delta_i \, \mathbbm{1}[t_i < t_j] \, \mathbbm{1}[\hat\eta_i > \hat\eta_j]}
-                       {\sum_{i,j} \delta_i \, \mathbbm{1}[t_i < t_j]}
-    \]
+  \begin{column}{0.47\textwidth}
+    \textbf{Discrimination} -- is the ranking right? \cite{harrell1996multivariable}\\[0.3em]
+    $\text{CI} = \Pr\big(\hat\eta_i > \hat\eta_j \mid t_i < t_j,\ \delta_i = 1\big)$\\[0.2em]
     {\footnotesize Share of comparable pairs ranked correctly.\par}
   \end{column}
-  \begin{column}{0.38\textwidth}
+  \begin{column}{0.51\textwidth}
     \centering
-    \includegraphics[height=0.25\textheight]{metric_ci.png}
+    \includegraphics[width=0.57\linewidth]{metric_ci.png}
   \end{column}
 \end{columns}
-\vspace{0.5em}
+\vspace{0.3em}
 \begin{columns}[c]
-  \begin{column}{0.56\textwidth}
-    \textbf{Error} -- how far off are the predictions? \cite{qi2023effective, graf1999assessment}\\
-    {\footnotesize Absolute error in time, squared error in probability:}
-    {\footnotesize
-    \begin{align*}
-      \text{MAE} &= \tfrac{1}{N}\textstyle\sum_{i} |e_i - \hat e_i| \\
-      \text{IBS} &= \tfrac{1}{t_{\max}}\textstyle\int_0^{t_{\max}} \tfrac{1}{N}\sum_{i} \big(\mathbbm{1}[e_i > t] - \hat S(t \mid \bm{x}_i)\big)^2 \d t
-    \end{align*}
-    \par}
+  \begin{column}{0.4\textwidth}
+    \textbf{Error} -- how far off? \cite{qi2023effective, graf1999assessment}\\[0.3em]
+    {\footnotesize In time:} $\text{MAE} = \tfrac{1}{N}\textstyle\sum_{i} |e_i - \hat e_i|$\\[0.3em]
+    {\footnotesize In probability: IBS, the squared error of $\hat S(t \mid \bm{x}_i)$ vs.\ $\mathbbm{1}[e_i > t]$, averaged over $t$.\par}
   \end{column}
-  \begin{column}{0.42\textwidth}
+  \begin{column}{0.58\textwidth}
     \centering
     \includegraphics[width=0.49\linewidth]{metric_mae.png}\hfill
     \includegraphics[width=0.49\linewidth]{metric_ibs.png}
   \end{column}
 \end{columns}
-\vspace{0.5em}
+\vspace{0.3em}
 \begin{columns}[c]
-  \begin{column}{0.6\textwidth}
-    \textbf{Calibration} -- are the probabilities right? \cite{haider2020effective}
-    \[
-      \hat S(e_i \mid \bm{x}_i) \sim \mathcal{U}(0, 1)
-    \]
-    {\footnotesize D-calibration: read each curve at its true event time; the values should be uniform.\par}
+  \begin{column}{0.53\textwidth}
+    \textbf{Calibration} -- are the probabilities right? \cite{haider2020effective}\\[0.3em]
+    $\hat S(e_i \mid \bm{x}_i) \sim \mathcal{U}(0, 1)$\\[0.2em]
+    {\footnotesize D-cal: read each curve at its true event time; the values should be uniform.\par}
   \end{column}
-  \begin{column}{0.38\textwidth}
+  \begin{column}{0.45\textwidth}
     \centering
-    \includegraphics[height=0.25\textheight]{metric_dcal.png}
+    \includegraphics[width=0.65\linewidth]{metric_dcal.png}
   \end{column}
 \end{columns}
 \figsource{Figures courtesy of Qi et al.~\cite{qi_current_2025}}
@@ -212,29 +151,29 @@ Both models split it into a shared part and a personal part:
 
 \begin{frame}{One event, competing risks, or multiple events}
 \begin{columns}[c]
-  \begin{column}{0.58\textwidth}
+  \begin{column}{0.5\textwidth}
     \small
     \textbf{Single event}: one transition, e.g.\ alive $\to$ dead: $S(t \mid \bm{x})$.\\[0.4em]
     \textbf{Competing risks}: only the \emph{first} of $K$ events is observed: $T = \min_k E_k$.\\[0.4em]
     \textbf{Multiple events}: all $K$ events can occur, in any order: $(t_k, \delta_k)$ for $k = 1, \dots, K$.
   \end{column}
-  \begin{column}{0.4\textwidth}
+  \begin{column}{0.48\textwidth}
     \centering
     {\footnotesize\textbf{Single event}}\\[0.3em]
-    \includegraphics[width=0.8\linewidth]{single_event_model.pdf}
+    \includegraphics[width=\linewidth]{single_event_model.pdf}
   \end{column}
 \end{columns}
-\vspace{0.6em}
-\begin{columns}[b]
+\vspace{1.4em}
+\begin{columns}[T]
   \begin{column}{0.48\textwidth}
     \centering
     {\footnotesize\textbf{Competing risks}}\\[0.3em]
-    \includegraphics[height=0.31\textheight,width=0.85\linewidth,keepaspectratio]{competing_risks_model.pdf}
+    \includegraphics[height=0.4\textheight,width=\linewidth,keepaspectratio]{competing_risks_model.pdf}
   \end{column}
   \begin{column}{0.48\textwidth}
     \centering
     {\footnotesize\textbf{Multiple events}}\\[0.3em]
-    \includegraphics[height=0.31\textheight,width=0.85\linewidth,keepaspectratio]{multi_event_model.pdf}
+    \includegraphics[height=0.4\textheight,width=\linewidth,keepaspectratio]{multi_event_model.pdf}
   \end{column}
 \end{columns}
 \figsource{Figures from Lillelund et al.~\cite{lillelund_mensa_2026}}

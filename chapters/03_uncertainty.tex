@@ -7,7 +7,7 @@
 
 \begin{frame}{Why uncertainty? Refer unsure cases}
 \begin{columns}[c]
-  \begin{column}{0.53\textwidth}
+  \begin{column}{0.46\textwidth}
     \small
     \textbf{Two kinds of uncertainty}
     \begin{itemize}
@@ -25,7 +25,7 @@
     \vspace{0.4em}
     Use: if the uncertainty exceeds a threshold, refer the case to a clinician.
   \end{column}
-  \begin{column}{0.45\textwidth}
+  \begin{column}{0.52\textwidth}
     \centering
     \includegraphics[width=\linewidth]{diagnosis_pipeline.pdf}
     \figsource{Figure adapted from Filos et al.~\cite{filos2019systematic}}
@@ -98,26 +98,56 @@
 \end{columns}
 \end{frame}
 
+% ------------------------------------------------------------ TMJ 1/2
+\begin{frame}{TMJ in JIA: can a routine exam flag jaw involvement?}
+\small
+\begin{itemize}\setlength{\itemsep}{0.2em}
+  \item \textbf{JIA} (juvenile idiopathic arthritis) often affects the jaw joint (TMJ) and can disturb jaw growth.
+  \item Early TMJ involvement is often \textbf{asymptomatic}. MRI is costly; the routine exam is cheap but finds only \textbf{47\%} of cases \cite{muller_early_2009}.
+  \item \textbf{Our idea:} learn from recorded exams (1,035 children, 6,154 exams) and add \textbf{conformal prediction} \cite{vovk2005} for calibrated doubt.
+\end{itemize}
+\vspace{0.4em}
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=stealth,
+    box/.style={draw=structure.fg!45, fill=structure.fg!6, rounded corners=3pt,
+                align=center, inner sep=4pt, minimum height=1.05cm, line width=0.6pt},
+    setout/.style={rounded corners=2pt, align=left, inner sep=2.5pt, font=\scriptsize}]
+  \node[box, text width=2.3cm] (exam) at (0,0)
+    {\textbf{Clinical exam}\\[0.1em] 95 variables: symptoms, drugs, findings};
+  \node[box, text width=1.7cm] (rf) at (3.15,0)
+    {\textbf{Random forest}\\[0.1em] TMJ or not?};
+  \node[box, text width=2.0cm] (cp) at (6.05,0)
+    {\textbf{Conformal set}\\[0.1em] holds the true class 90\% of the time};
+  \draw[->, thick, black!55] (exam) -- (rf);
+  \draw[->, thick, black!55] (rf) -- (cp);
+  \node[setout, anchor=west, fill=red!10, text=red!60!black]   (o1) at (7.75, 0.55) {$\{$TMJ$\}$ $\to$ flag};
+  \node[setout, anchor=west, fill=black!6, text=black!75]      (o2) at (7.75, 0.0)  {$\{$no TMJ$\}$ $\to$ routine};
+  \node[setout, anchor=west, fill=orange!15, text=orange!50!black] (o3) at (7.75,-0.55) {$\{$both$\}$ $\to$ unsure: refer};
+  \foreach \o in {o1,o2,o3} \draw[->, black!45] (cp.east) -- (\o.west);
+\end{tikzpicture}
+\figsource{Data: Department of Dentistry and Oral Health, Aarhus University \cite{christensen_explainable_2024}.}
+\end{frame}
+
+% ------------------------------------------------------------ TMJ 2/2
 \begin{frame}{TMJ in JIA: conformal coverage holds on average only}
 \begin{columns}[c]
-  \begin{column}{0.5\textwidth}
-    \footnotesize
-    \textbf{Why:} in children with juvenile idiopathic arthritis (JIA), jaw (TMJ) involvement is often asymptomatic early; MRI or X-ray is needed to confirm it. Clinical exams are the cheapest check -- but an earlier study found a sensitivity of only 0.47.
-    \vspace{0.5em}
+  \begin{column}{0.4\textwidth}
+    \small
+    \textbf{Early detection:} first 2 years, sensitivity \textbf{0.70} (vs.\ 0.47), precision 0.86.
+    \vspace{0.8em}
 
-    1,035 children, 6,154 clinical examinations. A random forest flags examinations with likely TMJ involvement.
-    \begin{itemize}\setlength{\itemsep}{0.3em}
-      \item \textbf{Early stage} (first 2 years): precision 0.86, sensitivity 0.70 (vs.\ 0.47).
-      \item \textbf{Conformal prediction} \cite{vovk2005} returns a set of classes that should contain the true class 90\% of the time -- no Bayesian model needed.
-    \end{itemize}
+    \textbf{Coverage:} share of sets holding the true class. Target 90\%.
+    \vspace{0.8em}
+
+    The guarantee is \emph{marginal}: averaged over all exams, not per class.
   \end{column}
-  \begin{column}{0.48\textwidth}
+  \begin{column}{0.58\textwidth}
     \centering
-    \includegraphics[width=0.95\linewidth]{plot_tmj_coverage.pdf}
+    \includegraphics[width=\linewidth,height=0.66\textheight,keepaspectratio]{plot_tmj_coverage.pdf}
     \figsource{Data from Christensen et al.~\cite{christensen_explainable_2024}}
   \end{column}
 \end{columns}
-\takeaway{90\% coverage on average -- but early-stage cases \emph{with} TMJ involvement are covered only 74\% of the time.}
+\takeaway{90\% on average -- but only 74\% for early-stage cases \emph{with} TMJ involvement.}
 \end{frame}
 
 

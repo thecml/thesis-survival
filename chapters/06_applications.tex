@@ -11,7 +11,6 @@
 
 % ------------------------------------------------------------ Fall risk 1/3
 \begin{frame}{Fall risk: who needs prevention first?}
-\venue{J.~Public Health 2026}
 \small
 \begin{itemize}\setlength{\itemsep}{0.15em}
   \item Falls are common among older citizens \cite{Fransee015827}; strength training prevents them -- but Danish municipalities typically offer it only \emph{after} repeated falls.
@@ -145,73 +144,113 @@
 
 % ------------------------------------------------------------ Bearings 1/2
 \begin{frame}{Ball bearings: when does degradation start?}
-\venue{AAAI FSS 2023}
-\begin{columns}[c]
-  \begin{column}{0.47\textwidth}
-    \footnotesize
-    Bearings wear from contamination, poor lubrication or bad mounting. Maintenance should start when the bearing \emph{leaves normal operation} -- not at failure.
-    \vspace{0.3em}
-
-    RUL regression gives one number and drops bearings that never failed (censored).
-    \vspace{0.3em}
-
-    \textbf{Data:} run-to-failure tests under high radial load, two accelerometers at 25.6~kHz
-    \begin{itemize}\setlength{\itemsep}{0.1em}
-      \item XJTU \cite{wang_hybrid_2020}: 5 bearings, 12~kN, 2100~rpm
-      \item PRONOSTIA \cite{nectoux_pronostia_2012}: 2 bearings, 5~kN, 1500~rpm
-    \end{itemize}
-    \vspace{0.3em}
-    \textbf{Event detector:} Hilbert transform + FFT $\to$ spectrum per window; compare with the break-in spectrum (KL divergence, SD). Event when both exceed their threshold.
-  \end{column}
-  \begin{column}{0.51\textwidth}
-    \centering
-    \begin{tikzpicture}[x=1.0cm,y=1.0cm,font=\tiny,>=stealth]
-      \draw[->,black!60] (0,0) -- (5.3,0) node[right=-1pt] {time};
-      \draw[->,black!60] (0,0) -- (0,1.95) node[above right=-2pt] {vibration};
-      % break-in, normal operation, degradation (deterministic wiggle)
-      \draw[structure.fg,thick] plot[domain=0:4.9,samples=220]
+\small
+\begin{itemize}\setlength{\itemsep}{0.15em}
+  \item Bearings wear from contamination, poor lubrication or bad mounting. Maintenance should start when the bearing \emph{leaves normal operation} -- not at failure.
+  \item Prior work predicts the \textbf{remaining useful life}: one number per bearing, and bearings that never failed are dropped.
+  \item \textbf{Our idea:} detect from the vibration spectrum when degradation starts, and use that as the event. Survival analysis gives a full curve per bearing and keeps the censored ones.
+\end{itemize}
+\vspace{0.2em}
+\centering
+\begin{tikzpicture}[font=\scriptsize, >=stealth,
+    panel/.style={draw=structure.fg!40, fill=structure.fg!4, rounded corners=3pt, line width=0.6pt},
+    ptitle/.style={font=\scriptsize\bfseries, text=structure.fg, anchor=south west}]
+  % ---------------- Panel 1: covariates from one vibration window
+  \draw[panel] (0,0) rectangle (3.25,2.75);
+  \node[ptitle] at (0.05,2.75) {Covariates $\bm{x}_i$};
+  \node[anchor=west,font=\tiny,text=black!60] at (0.12,2.55) {vibration window, 25.6~kHz};
+  \draw[structure.fg!80,line width=0.4pt] plot[domain=0.2:3.05,samples=160]
+    (\x,{2.02 + 0.2*sin(2900*\x)*(0.55 + 0.45*sin(230*\x))});
+  \draw[->,black!60] (1.62,1.72) -- (1.62,1.55);
+  \foreach \lab/\v [count=\k] in {RMS/0.95, Kurtosis/0.5, Crest factor/0.7} {
+    \pgfmathsetmacro{\yy}{1.62-0.33*\k}
+    \node[anchor=east,font=\tiny] at (1.55,\yy) {\lab};
+    \fill[structure.fg] (1.63,\yy-0.09) rectangle ++(\v*1.35,0.18);
+  }
+  \node[anchor=west,font=\tiny,text=black!60] at (1.55,0.3) {\dots\ 12 features};
+  % ---------------- "+" between panels
+  \node[font=\large\bfseries, text=structure.fg] at (3.5,1.37) {+};
+  % ---------------- Panel 2: outcome from the event detector
+  \begin{scope}[xshift=3.75cm]
+    \draw[panel] (0,0) rectangle (3.4,2.75);
+    \node[ptitle] at (0.05,2.75) {Outcome $(t_i, \delta_i)$};
+    \node[anchor=north west,align=left,font=\tiny] at (0.08,2.68)
+      {\textbf{event}: spectrum leaves its break-in\\[-0.25em]state (KL divergence and SD)};
+    \begin{scope}[shift={(0.22,0.5)},xscale=0.6,yscale=0.72]
+      \draw[->,black!60] (0,0) -- (5.05,0);
+      \draw[structure.fg,thick] plot[domain=0:4.9,samples=200]
         (\x,{0.45 + 0.8*exp(-3*\x) + (\x>3.2)*0.42*(\x-3.2)^2 + 0.05*sin(1500*\x)});
-      \draw[evt,dashed,thick] (3.35,0) -- (3.35,1.75) node[above,text=evt] {\textbf{event}};
-      \draw[black!70,dashed,thick] (4.9,0) -- (4.9,1.75) node[above] {failure};
-      \draw[<->,black!70] (3.35,1.45) -- (4.9,1.45) node[midway,above=-1pt] {time to act};
-      \node[text=black!60] at (0.35,-0.18) {break-in};
-      \node[text=black!60] at (1.9,-0.18) {normal operation};
-      \node[text=black!60] at (4.1,-0.18) {degradation};
-    \end{tikzpicture}\\[0.6em]
-    \includegraphics[width=0.97\linewidth]{event_detector.pdf}
-    \figsource{Bottom: event detection on one bearing, from Lillelund et al.~\cite{lillelund_predicting_2023}}
-  \end{column}
-\end{columns}
-\takeaway{The detector turns raw vibration into survival labels $(t_i, \delta_i)$ -- the event comes well before failure.}
+      \draw[evt,dashed,thick] (3.35,0) -- (3.35,1.7) node[above=-1pt,font=\tiny\bfseries,text=evt] {event};
+      \draw[black!70,dashed,thick] (4.9,0) -- (4.9,1.7) node[above=-1pt,font=\tiny] {failure};
+      \draw[<->,black!70] (3.35,1.05) -- (4.9,1.05) node[midway,above=-2pt,font=\tiny] {act};
+      \node[text=black!60,font=\tiny] at (0.4,-0.3) {break-in};
+      \node[text=black!60,font=\tiny] at (2.0,-0.3) {normal};
+      \node[text=black!60,font=\tiny] at (4.1,-0.3) {degradation};
+    \end{scope}
+  \end{scope}
+  % ---------------- Arrow: train
+  \draw[->,very thick,structure.fg] (7.25,1.37) -- (7.85,1.37);
+  \node[font=\tiny,text=structure.fg,align=center] at (7.55,1.72) {train};
+  % ---------------- Panel 3: prediction and use
+  \begin{scope}[xshift=7.95cm]
+    \draw[panel] (0,0) rectangle (2.85,2.75);
+    \node[ptitle] at (0.05,2.75) {Individual risk};
+    \draw[->,black!60] (0.3,0.95) -- (2.65,0.95) node[below left=-1pt,font=\tiny] {time};
+    \draw[->,black!60] (0.3,0.95) -- (0.3,2.55) node[left,font=\tiny] {$\hat S$};
+    \draw[thick,structure.fg] plot[domain=0:2.25,samples=30] (0.3+\x,{0.95+1.45*exp(-0.1*\x*\x)});
+    \draw[thick,evt] plot[domain=0:2.25,samples=30] (0.3+\x,{0.95+1.45*exp(-0.6*\x*\x)});
+    \node[anchor=east,font=\tiny,text=structure.fg] at (2.6,2.2) {low RMS};
+    \node[anchor=east,font=\tiny,text=evt] at (1.5,1.2) {high RMS};
+    \node[align=center,font=\tiny] at (1.43,0.42) {plan maintenance before\\[-0.2em]degradation starts};
+  \end{scope}
+\end{tikzpicture}
+\figsource{The event marks the start of degradation -- well before the bearing fails.}
 \end{frame}
 
 % ------------------------------------------------------------ Bearings 2/2
-\begin{frame}{Ball bearings: survival models on vibration features}
+\begin{frame}{Ball bearings: data and results}
 \begin{columns}[c]
-  \begin{column}{0.44\textwidth}
+  \begin{column}{0.42\textwidth}
     \footnotesize
-    \textbf{Covariates:} 12 time-domain features per window, e.g.\ RMS, kurtosis, crest factor.
-    \vspace{0.3em}
-
-    \textbf{Few bearings, so augment:}
-    \begin{itemize}\setlength{\itemsep}{0.1em}
-      \item each accelerometer axis as its own sample, bootstrapping, 20 slices per lifetime
-      \item 20\% censoring simulated
-      \item split by bearing (XJTU 3/2, PRONOSTIA 1/1)
+    \textbf{Data:} run-to-failure tests, two accelerometers at 25.6~kHz
+    \begin{itemize}\setlength{\itemsep}{0.05em}
+      \item XJTU \cite{wang_hybrid_2020}: 5 bearings, 12~kN, 2100~rpm
+      \item PRONOSTIA \cite{nectoux_pronostia_2012}: 2 bearings, 5~kN, 1500~rpm
     \end{itemize}
-    \vspace{0.3em}
-    \textbf{Models:} CoxPH, Weibull AFT, RSF, CoxBoost, DeepSurv \cite{katzman_deepsurv_2018}, DSM \cite{nagpal_deep_2021}.
-    \vspace{0.3em}
-
-    \textbf{Higher RMS $\Rightarrow$ earlier degradation} (CoxPH on XJTU, right).
+    \vspace{0.2em}
+    \textbf{Setup}
+    \begin{itemize}\setlength{\itemsep}{0.05em}
+      \item Split by bearing (train/test): XJTU 3/2, PRONOSTIA 1/1
+      \item Few bearings, so augment: each axis as its own sample, bootstrapping, 20 slices per lifetime
+      \item 20\% censoring simulated
+      \item 6 models, incl.\ DeepSurv \cite{katzman_deepsurv_2018} and DSM \cite{nagpal_deep_2021}
+    \end{itemize}
+    \vspace{0.2em}
+    \textbf{Higher RMS $\Rightarrow$ earlier degradation} (right).
   \end{column}
-  \begin{column}{0.54\textwidth}
+  \begin{column}{0.56\textwidth}
     \centering
-    \includegraphics[width=0.9\linewidth]{plot_bearing_results.pdf}\\[0.1em]
-    \includegraphics[width=0.38\linewidth]{bearing_coxph_grouping.png}\\[-0.2em]
-    {\scriptsize CoxPH: low ($\le 2$) vs.\ high ($> 2$) RMS}
+    \scriptsize
+    \setlength{\tabcolsep}{3pt}
+    \begin{tabular}{lcccc}
+      \toprule
+       & \multicolumn{2}{c}{\textbf{XJTU}} & \multicolumn{2}{c}{\textbf{PRONOSTIA}} \\
+      \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+      Model & C-index $\uparrow$ & IBS $\downarrow$ & C-index $\uparrow$ & IBS $\downarrow$ \\
+      \midrule
+      CoxPH       & 0.65          & 0.27          & 0.63          & 0.34 \\
+      Weibull AFT & 0.66          & 0.22          & \textbf{0.76} & 0.24 \\
+      RSF         & \textbf{0.70} & 0.42          & 0.72          & 0.38 \\
+      CoxBoost    & 0.59          & 0.26          & 0.74          & 0.22 \\
+      DeepSurv    & 0.69          & 0.25          & 0.75          & \textbf{0.20} \\
+      DSM         & 0.66          & \textbf{0.21} & 0.74          & 0.29 \\
+      \bottomrule
+    \end{tabular}\\[0.2em]
+    {\tiny Test bearings; Harrell's C-index. Bold: best per dataset.}\\[0.4em]
+    \includegraphics[width=0.42\linewidth]{bearing_coxph_grouping.png}\\[-0.2em]
+    {\scriptsize CoxPH on XJTU: low ($\le 2$) vs.\ high ($> 2$) RMS}
     \figsource{Data and figure from Lillelund et al.~\cite{lillelund_predicting_2023}}
   \end{column}
 \end{columns}
-\takeaway{\footnotesize C-index up to 0.70 (XJTU) and 0.76 (PRONOSTIA) -- but the event comes from our detector, censoring is simulated, and only 1--2 bearings are tested.}
+\takeaway{\footnotesize Better than chance on both: C-index 0.70 on XJTU, 0.76 on PRONOSTIA -- but the event comes from our detector, censoring is simulated, and only 1--2 bearings are tested.}
 \end{frame}

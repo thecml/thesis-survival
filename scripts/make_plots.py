@@ -75,18 +75,19 @@ def mensa_results():
     # Discrimination (two C-indices) and calibration (IBS, D-cal); IBS axis is
     # inverted so that "better" is to the right in every panel
     metrics = [  # column, sd column, title, higher is better
-        ("ci_g", "ci_g_sd", "Global C-index", True),
-        ("ci_l", "ci_l_sd", "Local C-index", True),
+        ("ci_g", "ci_g_sd", "Global CI", True),
+        ("ci_l", "ci_l_sd", "Local CI", True),
         ("ibs", "ibs_sd", "IBS", False),
-        ("dcal", None, "D-calibrated (% runs)", True),
+        ("dcal", None, "D-cal (% runs)", True),
     ]
     style = {
         "MENSA": dict(c=ORANGE, m="D", s=46, z=5),
         "DeepHit": dict(c=BLUE, m="s", s=26, z=4),
         "Hierarchical": dict(c=AQUA, m="^", s=30, z=4),
     }
-    fig, axes = plt.subplots(len(datasets), len(metrics), figsize=(6.2, 2.6),
-                             gridspec_kw=dict(hspace=1.1, wspace=0.18))
+    # Sized for the full slide width (~4.7 in), so fonts stay >= 7 pt on screen
+    fig, axes = plt.subplots(len(datasets), len(metrics), figsize=(4.7, 2.75),
+                             gridspec_kw=dict(hspace=1.25, wspace=0.3))
     for r, ds in enumerate(datasets):
         sub = df[df.dataset == ds]
         for c, (col, sdcol, title, up) in enumerate(metrics):
@@ -135,14 +136,19 @@ def mensa_results():
             if col == "dcal":
                 ax.set_xticks([0, 50, 100])
             else:
-                ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(4))
+                ax.xaxis.set_major_locator(mpl.ticker.MaxNLocator(nbins=2, steps=[1, 2, 5, 10]))
+                # narrow panels: at most three tick labels, or they collide
+                lo_, hi_ = sorted((xmin, xmax))
+                ticks = [t for t in ax.get_xticks() if lo_ <= t <= hi_]
+                if len(ticks) > 3:
+                    ax.set_xticks(ticks[::2])
             ax.tick_params(axis="x", length=2, pad=1.5, labelsize=7)
             if r == 0:
-                ax.set_title(title, pad=10, fontweight="bold")
+                ax.set_title(title, pad=10, fontweight="bold", fontsize=8.5)
             if c == 0:
                 ax.text(-0.05, 0.15, f"{ds}\n($K$={ks[ds]})", transform=ax.transAxes,
-                        ha="right", va="center", fontsize=7.5)
-    fig.text(0.53, -0.03, "better  →  (IBS axis reversed)", ha="center", fontsize=7.5, color=MUTED)
+                        ha="right", va="center", fontsize=8)
+    fig.text(0.53, -0.04, "better  →  (IBS axis reversed)", ha="center", fontsize=7.5, color=MUTED)
     handles = [
         plt.Line2D([], [], marker="D", ls="", color=ORANGE, mec="none", ms=6, label="MENSA (ours)"),
         plt.Line2D([], [], marker="^", ls="", color=AQUA, mec="none", ms=6, label="Hierarchical (multi-event)"),

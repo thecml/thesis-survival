@@ -48,7 +48,7 @@ A shared MLP learns a common representation $\tilde{\bm{x}}$; event-specific lay
 
 \begin{frame}{Using event order: trajectory likelihood}
 \begin{columns}[c]
-  \begin{column}{0.68\textwidth}
+  \begin{column}{0.62\textwidth}
     \footnotesize
     \textbf{Multi-event likelihood} (censoring handled per event):
     \[
@@ -65,7 +65,7 @@ A shared MLP learns a common representation $\tilde{\bm{x}}$; event-specific lay
       \mathcal{L} = (1 - \lambda)\, \mathcal{L}_{\text{ME}} + \lambda\, \mathcal{L}_{\text{traj}}
     \]
   \end{column}
-  \begin{column}{0.3\textwidth}
+  \begin{column}{0.37\textwidth}
     \centering
     \includegraphics[width=\linewidth, trim=10 10 10 10, clip]{rotterdam.pdf}
     \figsource{Figure from Lillelund et al.~\cite{lillelund_mensa_2026}. Event trajectories in Rotterdam ($N = 2{,}982$).}
@@ -74,12 +74,9 @@ A shared MLP learns a common representation $\tilde{\bm{x}}$; event-specific lay
 \end{frame}
 
 \begin{frame}{MENSA: competitive and stable}
-\small 4 multi-event datasets, 10 baselines incl.\ DeepHit \cite{lee_deephit_2018} and Hierarchical \cite{tjandra_hierarchical_2021}, 10 runs.
-\vspace{0.1em}
-
 \centering
-\includegraphics[width=0.74\linewidth]{plot_mensa_results.pdf}
-\figsource{Data from Lillelund et al.~\cite{lillelund_mensa_2026}. Global CI ranks patients; local CI ranks events within a patient.}
+\includegraphics[width=\linewidth,height=0.69\textheight,keepaspectratio]{plot_mensa_results.pdf}
+\figsource{Data from \cite{lillelund_mensa_2026}: 4 datasets, 10 baselines incl.\ DeepHit \cite{lee_deephit_2018} and Hierarchical \cite{tjandra_hierarchical_2021}, 10 runs.\\ Global CI ranks patients; local CI ranks events within a patient.}
 \takeaway{Top group on both C-indices.}
 \end{frame}
 
@@ -87,26 +84,58 @@ A shared MLP learns a common representation $\tilde{\bm{x}}$; event-specific lay
 \begin{frame}{ALS: when will each function be lost?}
 \small
 \textit{``How much longer will I be able to speak clearly enough to be understood?''}
-\vspace{0.2em}
-\begin{columns}[T]
-  \begin{column}{0.5\textwidth}
-    \begin{itemize}
-      \item PRO-ACT \cite{atassi_proact_2014}: 3,220 patients, 8 covariates
-      \item Event $k$: ALSFRS-R item $\le 2$, within 500 days
+\vspace{0.4em}
+\begin{columns}[c]
+  \begin{column}{0.55\textwidth}
+    \begin{itemize}\setlength{\itemsep}{0.35em}
+      \item \textbf{ALS}: a degenerative disease of the motor neurons $\to$ progressive paralysis. Treatment aims to prolong survival and quality of life.
+      \item Function is tracked with the \textbf{ALSFRS-R}: 12 items, each scored from 4 (normal) to 0 (unable).
+      \item \textbf{Heterogeneous}: limb onset often hits walking and handwriting first, bulbar onset speech and swallowing -- so interventions are hard to time.
+      \item Prior work predicts a future ALSFRS-R \textbf{score} or a slow/fast \textbf{class} -- not \emph{when} each function is lost.
     \end{itemize}
   \end{column}
-  \begin{column}{0.48\textwidth}
-    \begin{itemize}
-      \item $K = 5$: Speech, Swallowing, Handwriting, Walking, Dyspnea
-      \item Distinct events, \emph{not} mutually exclusive
-    \end{itemize}
+  \begin{column}{0.43\textwidth}
+    \centering
+    \definecolor{alsW}{HTML}{EB6834}%
+    \definecolor{alsS}{HTML}{2A78D6}%
+    \begin{tikzpicture}[x=0.0082cm, y=0.62cm, font=\scriptsize, >=stealth]
+      % axes: days 0-500, item score 0-4
+      \draw[->, black!60] (0,0) -- (530,0);
+      \node[anchor=north, text=black!60] at (375,-0.05) {days};
+      \draw[->, black!60] (0,0) -- (0,4.6) node[above=-1pt] {item score};
+      \foreach \s in {0,...,4} \node[anchor=east, text=black!60] at (-5,\s) {\s};
+      \foreach \d in {0,250,500} \node[anchor=north, text=black!60] at (\d,-0.05) {\d};
+      % event threshold
+      \fill[red!8] (0,0) rectangle (500,2);
+      \draw[dashed, red!60!black] (0,2) -- (500,2);
+      \node[anchor=south east, text=red!60!black, font=\tiny] at (500,0.15) {event: item $\le 2$};
+      % Walking: declines, event at day 150
+      \draw[alsW, line width=1.2pt] (0,4) -- (60,4) -- (60,3) -- (150,3) -- (150,2);
+      \fill[alsW] (150,2) circle (2.4pt);
+      \node[anchor=west, text=alsW, font=\scriptsize\bfseries] at (160,2.45) {Walking: event};
+      % Speech: still above threshold at end of follow-up -> censored
+      \draw[alsS, line width=1.2pt] (0,4.06) -- (220,4.06) -- (220,3) -- (500,3);
+      \draw[alsS, line width=1pt, fill=white] (500,3) circle (2.4pt);
+      \node[anchor=south east, text=alsS, font=\scriptsize\bfseries] at (500,3.12) {Speech: censored};
+    \end{tikzpicture}
+    \figsource{Illustrative patient with limb onset.}
   \end{column}
 \end{columns}
+\end{frame}
+
+\begin{frame}{ALS as a multi-event survival problem}
+\small
+\begin{itemize}\setlength{\itemsep}{0.2em}
+  \item \textbf{Data:} PRO-ACT \cite{atassi_proact_2014}, 3,220 patients from ALS clinical trials, 8 covariates at the baseline visit.
+  \item \textbf{Events:} ALSFRS-R item $\le 2$ within 500 days, for $K = 5$ functions -- Speech, Swallowing, Handwriting, Walking, Dyspnea. Distinct, \emph{not} mutually exclusive.
+  \item \textbf{Censoring:} death, unable to do the assessment, or leaving the trial.
+\end{itemize}
+\vspace{0.2em}
 \begin{center}
-\includegraphics[width=0.86\linewidth]{als_model.pdf}
+\includegraphics[width=\linewidth]{als_model.pdf}
 \end{center}
 \vspace{-0.6em}
-\figsource{Figure from Lillelund et al.~\cite{lillelund_meaningful_2025}}
+\figsource{Figure from Lillelund et al.~\cite{lillelund_meaningful_2025}. Output: five survival curves per patient -- one per function.}
 \end{frame}
 
 \begin{frame}{Better than the population estimate}
@@ -115,9 +144,9 @@ A shared MLP learns a common representation $\tilde{\bm{x}}$; event-specific lay
   \text{mMAE} = \tfrac{1}{N}\textstyle\sum_{i} \big|\tilde e_i - \hat e_i\big|, \qquad
   \tilde e_i = e_i \text{ if } \delta_i = 1, \text{ else } e^{\text{margin}}_i
 \]
-\vspace{-1.2em}
+\vspace{-0.6em}
 \begin{center}
-\includegraphics[width=0.66\linewidth]{plot_als_model_vs_km.pdf}
+\includegraphics[width=\linewidth]{plot_als_model_vs_km.pdf}
 \end{center}
 \vspace{-0.9em}
 \figsource{Data from Lillelund et al.~\cite{lillelund_meaningful_2025}. Lower is better.}
